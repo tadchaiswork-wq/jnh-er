@@ -333,7 +333,7 @@ const TS=()=>firebase.database.ServerValue.TIMESTAMP;
 try{ if(window.FIREBASE_CONFIG&&typeof firebase!=='undefined'){ const app=firebase.apps.length?firebase.app():firebase.initializeApp(window.FIREBASE_CONFIG); fdb=firebase.database(app);
   fdb.ref('portal/erdataUrl').on('value',s=>{ const v=s.val(); if(v){ API=v; lsSet('erdata_url',v); } updHome(); });
   fdb.ref('portal/settings/adminPass').on('value',s=>{ if(s.val()) ADMIN_PASS=String(s.val()); });
-  fdb.ref(BASE+'/live').on('value',s=>{ const prev=CASES; CASES=s.val()||{}; loaded=true; markFlash(prev); if(IE&&!CASES[IE.id]) endEdit(false); renderGrid(); updHome(); schedSync(); });
+  fdb.ref(BASE+'/live').on('value',s=>{ const prev=CASES; CASES=s.val()||{}; loaded=true; markFlash(prev); if(IE&&!CASES[IE.id]) endEdit(false); renderGrid(); updHome(); schedSync(); if($('s-sum').classList.contains('on')) renderSummary(); });
   fdb.ref(BASE+'/tomb').on('value',s=>{ TOMB=s.val()||{}; schedSync(); });
   fdb.ref(BASE+'/holidays').on('value',s=>{ HOL=s.val()||{}; if(!$('holModal').classList.contains('hide')) renderCal(); schedSync(); });
   fdb.ref(BASE+'/holSync').on('value',s=>{ HOLSYNC=s.val()||''; schedSync(); });
@@ -642,7 +642,9 @@ async function syncAll(){ if(syncing||!API||!fdb||!loaded||SHEETVER===null||HOLS
           (c.syncedKeys||[]).filter(k=>!ks.includes(k)).forEach(k=>delOps.push({op:'del',sheet:SHEET,keyCol:KEYCOL,key:k})); });
         const r=await pipe(ops); if(!r) break;
         if(delOps.length) await pipe(delOps);
-        const up={}; part.forEach((id,j)=>{ up[id+'/syncedAt']=ver[j]; up[id+'/syncedKeys']=keys[id]; }); await fdb.ref(BASE+'/live').update(up); }
+        for(const k in MONTH_CACHE) delete MONTH_CACHE[k];
+        const up={}; part.forEach((id,j)=>{ up[id+'/syncedAt']=ver[j]; up[id+'/syncedKeys']=keys[id]; }); await fdb.ref(BASE+'/live').update(up);
+        if($('s-sum').classList.contains('on')&&SM.date) loadSummary(true); }
     });
     // เก็บกวาด: ปิดและส่งเข้าชีตแล้ว เก่ากว่าเมื่อวาน → เอาออกจากตารางสด (ข้อมูลอยู่ในชีต)
     const lim=prevKey(skey(ymd(bkk()),'ดึก'),3);
@@ -656,7 +658,22 @@ function updHome(){ $('cfgWarn').classList.toggle('on',!API||PIPE_OK===false);
   const n=unsynced(); $('pendN').textContent=n; $('pendBar').classList.toggle('on',n>0); }
 
 /* ---- สรุป: อ่านแถวของเดือนจากชีต แล้วนับในเครื่อง ---- */
-const RKEYS=['date','shift','cat','level','svc','dx','via','obs','admit','dc','ft','med','ert','note','rowtype'], RCOLS=[2,3,7,8,9,10,11,12,13,15,16,17,18,19,24];
+const RKEYS=['date','shift','cat','level','svc','dx','via','obs','admit','dc','ft','med','ert','note','rowtype','key'], RCOLS=[2,3,7,8,9,10,11,12,13,15,16,17,18,19,24,20];
+/* เคสในตารางสดที่ยังไม่ปิด / ยังไม่ส่งเข้าชีต → ทำเป็นแถวแบบเดียวกับในชีต เพื่อให้สรุปตรงกับหน้าบันทึกเสมอ */
+function liveRec(id,c,k,carry){ const {date,shift}=keyParts(k), out=c.out||'';
+  if(carry) return [date,shift,(CATS.find(o=>o[0]===c.cat)||[,''])[1],c.level||'',svcAt(c,k),c.dx||'','','','','','','','','','ยกมา',id+'_'+fbk(k)];
+  return [date,shift,(CATS.find(o=>o[0]===c.cat)||[,''])[1],c.level||'',c.svc||'',c.dx||'',c.via||'',(OBS.find(o=>o[0]===c.obs)||[,''])[1],
+    out==='admit'?'Admit':'',out==='admit'?'':out,c.ft||'',c.med||'',c.ert||'',c.note||'','ใหม่',id]; }
+function liveRows(){ const rows=[], ids=new Set(); let open=0;
+  for(const id in CASES){ const c=CASES[id]; if(!c||!c.date) continue; const closedC=c.status==='closed'; if(closedC&&c.syncedAt===c.updatedAt) continue;
+    ids.add(id); if(!closedC) open++;
+    rows.push(liveRec(id,c,caseKey(c),false));
+    keysBetween(caseKey(c),closedC?(c.closedKey||caseKey(c)):nowKey()).forEach(k=>rows.push(liveRec(id,c,k,true))); }
+  return {rows,ids,open}; }
+function baseId(k){ const m=/^(.*)_\d{4}-\d{2}-\d{2}_\d$/.exec(k); return m?m[1]:k; }
+function mergedRows(sheetRows,ym){ const L=liveRows(); const kk=RKEYS.indexOf('key');
+  const rows=sheetRows.filter(r=>!L.ids.has(baseId(String(r[kk]||'').trim()))).concat(L.rows.filter(r=>String(r[0]).slice(0,7)===ym));
+  return {rows,open:L.open,live:L.ids.size}; }
 function m_(rec,crit){ for(const [f,v] of crit){ const x=String(rec[f]==null?'':rec[f]).trim().toLowerCase();
     if(v==='<>'){ if(!x) return false; } else if(v[0]==='*'){ if(!x.includes(v.replace(/\*/g,'').toLowerCase())) return false; } else if(x!==v.toLowerCase()) return false; } return true; }
 function any_(rec,alts){ return alts.some(a=>m_(rec,a)); }
@@ -713,14 +730,14 @@ function paintSeg(){ $('sMode').querySelectorAll('button').forEach(b=>b.classLis
 async function loadSummary(force){ const d=$('sDate').value; if(!API){ $('sumBody').innerHTML='<div class="muted">ยังไม่ได้เชื่อม Google Sheet</div>'; return; }
   if(SM.data&&SM.date===d&&!force){ renderSummary(); return; }
   $('sumBody').innerHTML='<div class="muted">กำลังโหลดจาก Google Sheet…</div>';
-  try{ const rows=await fetchMonth(d.slice(0,7),force); SM.data=computeSummary(rows,d); SM.date=d; renderSummary(); }
+  try{ SM.sheetRows=await fetchMonth(d.slice(0,7),force); SM.date=d; SM.data=1; renderSummary(); }
   catch(e){ $('sumBody').innerHTML='<div class="muted">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>'; } }
 function cell(v,cls){ return `<td class="n ${v?'':'z'} ${cls||''}">${v||0}</td>`; }
-function renderSummary(){ const j=SM.data; if(!j||!j.groups) return;
+function renderSummary(){ if(!SM.sheetRows) return; const M=mergedRows(SM.sheetRows,SM.date.slice(0,7)); const j=computeSummary(M.rows,SM.date);
   const tt = SM.mode==='shift'||SM.time==='all' ? '' : '|'+SM.time;
   const bk = SM.mode==='month' ? 'month'+tt : (SM.mode==='day' ? 'รวม'+tt : SM.shift);
   const rows=j.groups[bk]||[], tot=n=>{ const r=rows.find(x=>x[0]===n); return r?r[6]:0; };
-  let h=`<div class="kpis"><div class="kpi"><div class="v">${tot('ยอดรวม')}</div><div class="k">${SM.mode==='shift'?'มาเวรนี้':'ผู้ป่วยทั้งหมด'}</div></div>${SM.mode==='shift'?`<div class="kpi"><div class="v" style="color:#b45309">${tot('ยกมาจากเวรก่อน')}</div><div class="k">ยกมา</div></div>`:''}<div class="kpi"><div class="v">${tot('Admit')}</div><div class="k">Admit</div></div><div class="kpi"><div class="v">${tot('จำหน่าย')}</div><div class="k">จำหน่าย</div></div><div class="kpi"><div class="v">${tot('สังเกตอาการ')}</div><div class="k">สังเกตอาการ</div></div></div>`;
+  let h=`<div class="kpis">${SM.mode==='shift'?`<div class="kpi"><div class="v">${tot('ยอดรวม')+tot('ยกมาจากเวรก่อน')}</div><div class="k">ดูแลเวรนี้</div></div><div class="kpi"><div class="v">${tot('ยอดรวม')}</div><div class="k">มาเวรนี้</div></div><div class="kpi"><div class="v" style="color:#b45309">${tot('ยกมาจากเวรก่อน')}</div><div class="k">ยกมา</div></div>`:`<div class="kpi"><div class="v">${tot('ยอดรวม')}</div><div class="k">ผู้ป่วยทั้งหมด</div></div>`}<div class="kpi"><div class="v">${tot('Admit')}</div><div class="k">Admit</div></div><div class="kpi"><div class="v">${tot('จำหน่าย')}</div><div class="k">จำหน่าย</div></div><div class="kpi"><div class="v">${tot('สังเกตอาการ')}</div><div class="k">สังเกตอาการ</div></div></div>`;
   h+=`<div class="sec">ยอดผู้ป่วย</div><div class="tscroll"><table class="t"><tr><th></th>${LEVELS.map(l=>`<th><span class="lvh" style="background:${LV_COLOR[l]}">${l}</span></th>`).join('')}<th>รวม</th></tr>`;
   rows.forEach(r=>{ h+=`<tr><td>${esc(r[0])}</td>`+[1,2,3,4,5].map(i=>cell(r[i])).join('')+cell(r[6],'tot')+'</tr>'; });
   h+='</table></div>';
@@ -735,7 +752,7 @@ function renderSummary(){ const j=SM.data; if(!j||!j.groups) return;
     else h+='<tr><th>รายการ</th><th>ดึก</th><th>เช้า</th><th>บ่าย</th><th>รวม</th></tr>'+act.map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[1])}${cell(a[2])}${cell(a[3])}${cell(a[1]+a[2]+a[3],'tot')}</tr>`).join('');
     h+='</table></div>'; }
   const tl=SM.mode==='shift'?(isInHours(j.date,SM.shift)?' (ในเวลา)':' (นอกเวลา)'):(SM.time==='all'?'':' · '+(SM.time==='in'?'ในเวลา':'นอกเวลา'));
-  h+=`<div class="muted">นับเฉพาะเคสที่ปิดแล้ว · ${SM.mode==='month'?'ทั้งเดือน '+esc(String(j.date).slice(0,7)):(SM.mode==='day'?'วันที่ '+esc(j.date):'วันที่ '+esc(j.date)+' เวร'+SM.shift)}${tl}</div>`;
+  h+=`<div class="muted">${M.open?'รวมเคสที่ยังไม่ปิด '+M.open+' เคส · ':''}${SM.mode==='month'?'ทั้งเดือน '+esc(String(j.date).slice(0,7)):(SM.mode==='day'?'วันที่ '+esc(j.date):'วันที่ '+esc(j.date)+' เวร'+SM.shift)}${tl}</div>`;
   $('sumBody').innerHTML=h; }
 $('sMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{ SM.mode=b.dataset.m; paintSeg(); renderSummary(); });
 $('sShift').querySelectorAll('button').forEach(b=>b.onclick=()=>{ SM.shift=b.dataset.s; paintSeg(); renderSummary(); });
