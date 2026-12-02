@@ -77,6 +77,7 @@
   .fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;border:none;border-radius:999px;padding:16px 24px;font-size:18px;font-weight:700;font-family:'Prompt';color:#fff;background:var(--brand);box-shadow:0 10px 24px rgba(14,116,144,.35);cursor:pointer}
   /* bottom sheet editor */
   .sheet{position:fixed;left:0;right:0;bottom:0;z-index:70;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 30px rgba(15,23,42,.18);transform:translateY(105%);transition:transform .2s;max-height:72vh;display:flex;flex-direction:column}
+  .sheet:not(.on){visibility:hidden;transition:transform .2s,visibility 0s .2s}
   .sheet.on{transform:none}
   .sh-hd{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
   .sh-hd .who{font-size:13px;color:var(--muted)}
@@ -320,6 +321,7 @@ try{ if(window.FIREBASE_CONFIG&&typeof firebase!=='undefined'){ const app=fireba
   fdb.ref(BASE+'/tomb').on('value',s=>{ TOMB=s.val()||{}; schedSync(); });
   fdb.ref(BASE+'/holidays').on('value',s=>{ HOL=s.val()||{}; if(!$('holModal').classList.contains('hide')) renderCal(); schedSync(); });
   fdb.ref(BASE+'/holSync').on('value',s=>{ HOLSYNC=s.val()||''; schedSync(); });
+  fdb.ref(BASE+'/sheetVer').on('value',s=>{ SHEETVER=s.val()||false; schedSync(); });
   fdb.ref('roster/staff').once('value').then(s=>{ const v=s.val()||{}; STAFF=Object.values(v).filter(x=>x&&x.name).sort((a,b)=>(a.order||0)-(b.order||0)).map(x=>String(x.name).trim()); }).catch(()=>{});
 } }catch(e){ console.warn(e); }
 
@@ -450,29 +452,119 @@ function commitText(){ if(!ED.id) return; const f=FIELDS.find(x=>x.k===ED.k); co
   if(f.type==='name'){ const s=($('edI2').value||'').trim().slice(0,40); if((c.sur||'')!==s) p.sur=s; }
   if(Object.keys(p).length) patch(ED.id,p); }
 
-/* =================== ส่งเข้า Google Sheet (เคสที่ปิดแล้ว) =================== */
-function toRec(id,c){ const out=c.out||''; return {qid:id,date:c.date,shift:c.shift,hn:c.hn||'',name:shortName(c),age:c.age||'',
-  cat:c.cat,level:c.level,svc:c.svc||'',dx:c.dx||'',via:c.via||'',obs:c.obs==='obs',obs35:c.obs==='obs35',admit:out==='admit',ward:out==='admit'?(c.ward||''):'',
-  dc:out==='admit'?'':out,ft:c.ft||'',med:c.med||'',ert:c.ert||'',note:c.note||'',by:c.by||'',createdAt:c.createdAt||0,closedAt:c.closedAt||0,closedBy:c.closedBy||''}; }
-async function post(body){ try{ const r=await fetch(API,{method:'POST',body:JSON.stringify(body)}); return await r.json(); }catch(e){ return null; } }
+/* =================== Google Sheet ผ่าน "ท่อ" Apps Script (ตรรกะทั้งหมดอยู่ที่นี่) =================== */
+const SKEYS=["ts", "date", "shift", "hn", "name", "age", "cat", "level", "svc", "dx", "via", "obs", "admit", "ward", "dc", "ft", "med", "ert", "note", "qid"];
+const SGROUPS=[["ยอดรวม", [[]]], ["อุบัติเหตุทั่วไป", [[["cat", "อุบัติเหตุทั่วไป"]]]], ["อุบัติเหตุจราจร", [[["cat", "อุบัติเหตุจราจร"]]]], ["อุบัติเหตุทั้งหมด", [[["cat", "อุบัติเหตุทั่วไป"]], [["cat", "อุบัติเหตุจราจร"]]]], ["เจ็บป่วย", [[["cat", "เจ็บป่วย"]]]], ["บริการทั่วไป", [[["cat", "บริการทั่วไป"]]]], ["Admit", [[["admit", "Admit"]]]], ["จำหน่าย", [[["dc", "<>"]]]], ["สังเกตอาการ", [[["obs", "<>"]]]]];
+const SACTS=[["EMS (ALS+ILS+fast pass)", [[["via", "ALS"]], [["via", "ILS"]], [["via", "EMS fast pass"]]]], ["ALS", [[["via", "ALS"]]]], ["ILS", [[["via", "ILS"]]]], ["EMS fast pass", [[["via", "EMS fast pass"]]]], ["Refer in", [[["via", "Refer in"]]]], ["Refer back", [[["via", "Refer back"]]]], ["OPD", [[["via", "OPD"]]]], ["Refer out", [[["dc", "refer out"]]]], ["Fast track Sepsis", [[["ft", "Sepsis"]]]], ["Fast track Stroke", [[["ft", "Stroke"]]]], ["Fast track STEMI", [[["ft", "STEMI"]]]], ["Fast track Trauma", [[["ft", "Trauma"]]]], ["Fast track Neuro", [[["ft", "Neuro"]]]], ["Fast track Vascular", [[["ft", "Vascular"]]]], ["Set OR", [[["ft", "Set OR"]]]], ["EMS Hypoglycemia", [[["dx", "*hypoglycemia*"], ["via", "ALS"]], [["dx", "*hypoglycemia*"], ["via", "ILS"]]]], ["Revisit", [[["note", "*revisit*"]]]], ["ERT ถูกต้อง", [[["ert", "ถูกต้อง"]]]], ["ERT ไม่ถูกต้อง", [[["ert", "ไม่ถูกต้อง"]]]], ["ไม่รอตรวจ", [[["dc", "ไม่รอตรวจ"]]]], ["ปฏิเสธการรักษา", [[["dc", "ปฏิเสธการรักษา"]]]], ["Dead ER", [[["dc", "Dead ER"]]]], ["Dead Pre Hos.", [[["dc", "Dead Pre Hos."]]]], ["ทำแผล", [[["svc", "*ทำแผล*"]]]], ["พ่นยา", [[["svc", "*พ่นยา*"]]]], ["ฉีดยา", [[["svc", "*ฉีดยา*"]]]], ["ให้สารน้ำ", [[["svc", "*ให้สารน้ำ*"]]]], ["เปลี่ยน NG", [[["svc", "*เปลี่ยน NG*"]]]], ["เปลี่ยน foley", [[["svc", "*เปลี่ยน foley*"]]]], ["เจาะท้อง", [[["svc", "*เจาะท้อง*"]]]], ["ตรวจต่อ", [[["svc", "*ตรวจต่อ*"]]]], ["ชันสูตร", [[["svc", "*ชันสูตร*"]]]], ["ตรวจสารเสพติด", [[["svc", "*ตรวจสารเสพติด*"]]]], ["ฝากศพ", [[["svc", "*ฝากศพ*"]]]], ["อื่นๆ", [[["svc", "*อื่นๆ*"]]]], ["Observe 2–3.5 ชม.", [[["obs", "Observe"]]]], ["Observe > 3.5 ชม.", [[["obs", "Observe > 3.5 ชม."]]]], ["ASA(300) 1 tab", [[["med", "ASA(300) 1 tab"]]]], ["Plavix(25) 4 tabs", [[["med", "Plavix(25) 4 tabs"]]]], ["Plavix(25) 8 tabs", [[["med", "Plavix(25) 8 tabs"]]]], ["Isodril(5) 1 tab", [[["med", "Isodril(5) 1 tab"]]]], ["Para(500) 1 tab", [[["med", "Para(500) 1 tab"]]]], ["Para(250) 1 tab", [[["med", "Para(250) 1 tab"]]]], ["Para Syr.", [[["med", "Para Syr."]]]]];
+const SHEET='ข้อมูล', HOLS='วันหยุด', SUMS='สรุป', SHEET_VER=1, KEYCOL=20;
+const SHEET_NF={1:'dd/mm/yyyy hh:mm',2:'dd/mm/yyyy'};
+let PIPE_OK=null, SHEETVER=null;
+async function pipe(ops){ try{ const r=await fetch(API,{method:'POST',body:JSON.stringify({op:'batch',ops})}); const j=await r.json(); if(!j.ok){ console.warn(j.error); return null; } return j.res; }catch(e){ console.warn(e); return null; } }
+function xt(s){ s=String(s==null?'':s).trim(); return /^[=+\-@']/.test(s)?"'"+s:s; }
+function fmtDT(ms){ const d=new Date(new Date(ms).toLocaleString('en-US',{timeZone:'Asia/Bangkok'})); const p=n=>String(n).padStart(2,'0'); return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+function timeLabel(date,shift){ return isInHours(date,shift)?'ในเวลา':'นอกเวลา'; }
+function sheetRow(id,c){ const out=c.out||'', hn=String(c.hn||'').trim(), age=String(c.age==null?'':c.age).trim();
+  return [{t:c.createdAt||Date.now()},{d:c.date},c.shift,/^[1-9]\d*$/.test(hn)?Number(hn):xt(hn),xt(shortName(c)),/^\d+$/.test(age)?Number(age):xt(age),
+    (CATS.find(o=>o[0]===c.cat)||[,''])[1],c.level||'',xt(c.svc),xt(c.dx),xt(c.via),(OBS.find(o=>o[0]===c.obs)||[,''])[1],
+    out==='admit'?'Admit':'',out==='admit'?xt(c.ward):'',out==='admit'?'':xt(out),xt(c.ft),xt(c.med),xt(c.ert),xt(c.note),"'"+id,
+    xt(c.by),c.closedAt?xt((c.closedBy||'')+' · '+fmtDT(c.closedAt)):'',timeLabel(c.date,c.shift)]; }
+
+/* ---- โครงสร้างชีต (รันอัตโนมัติเมื่อ SHEET_VER เปลี่ยน) ---- */
+function colL(k){ return String.fromCharCode(65+SKEYS.indexOf(k)); }
+function sumFormula(alts,mode,lvl){ const D="'"+SHEET+"'!", rng=k=>D+'$'+colL(k)+':$'+colL(k);
+  return '='+alts.map(alt=>{ const a=mode==='day'?[rng('date'),'$B$1',rng('shift'),'$Z$1']:[rng('date'),'">="&$Z$2',rng('date'),'"<="&$Z$3'];
+    a.push(D+'$W:$W','$Z$4'); if(lvl) a.push(rng('level'),'"'+lvl+'"'); alt.forEach(c=>a.push(rng(c[0]),'"'+c[1]+'"')); return 'COUNTIFS('+a.join(',')+')'; }).join('+'); }
+function setupOps(){ const H={bold:true,color:'#ffffff',bg:'#0e7490',align:'center',valign:'middle',wrap:true};
+  const ops=[{op:'tz',tz:'Asia/Bangkok'},{op:'freeze',sheet:SHEET,rows:1},
+    {op:'format',sheet:SHEET,a1:'A2:A',nf:'dd/mm/yyyy hh:mm'},{op:'format',sheet:SHEET,a1:'B2:B',nf:'dd/mm/yyyy'},
+    {op:'write',sheet:SHEET,a1:'U1:W1',values:[['ผู้บันทึก','ปิดเคส (ผู้ปิด · เวลา)','ในเวลา / นอกเวลา']]},Object.assign({op:'format',sheet:SHEET,a1:'U1:W1'},H),
+    {op:'colWidth',sheet:SHEET,col:21,w:110},{op:'colWidth',sheet:SHEET,col:22,w:170},{op:'colWidth',sheet:SHEET,col:23,w:110},
+    {op:'validation',sheet:SHEET,a1:'I2:I',allowInvalid:true},
+    {op:'ensureSheet',sheet:HOLS},{op:'write',sheet:HOLS,a1:'A1',values:[['วันหยุด (นอกจากเสาร์-อาทิตย์)']]},{op:'format',sheet:HOLS,a1:'A1',bold:true},
+    {op:'format',sheet:HOLS,a1:'A2:A',nf:'dd/mm/yyyy'},{op:'colWidth',sheet:HOLS,col:1,w:220},
+    {op:'dedupe',sheet:SHEET,keyCol:KEYCOL},
+    {op:'ensureSheet',sheet:SUMS,index:1},
+    {op:'write',sheet:SUMS,a1:'A1:A3',values:[['วันที่'],['เวร'],['ช่วงเวลา']]},{op:'format',sheet:SUMS,a1:'A1:A3',bold:true},
+    {op:'write',sheet:SUMS,a1:'B1',values:[['=TODAY()']],ifEmpty:true},{op:'write',sheet:SUMS,a1:'B2',values:[['ทั้งวัน']],ifEmpty:true},{op:'write',sheet:SUMS,a1:'B3',values:[['ทั้งหมด']],ifEmpty:true},
+    {op:'validation',sheet:SUMS,a1:'B2',list:['ทั้งวัน','ดึก','เช้า','บ่าย']},{op:'validation',sheet:SUMS,a1:'B3',list:['ทั้งหมด','ในเวลา','นอกเวลา']},
+    {op:'format',sheet:SUMS,a1:'B1:B3',bold:true,bg:'#fef9c3',align:'center'},{op:'format',sheet:SUMS,a1:'B1',nf:'dd/mm/yyyy'},
+    {op:'write',sheet:SUMS,a1:'D1:D2',values:[['ใส่วันที่ เลือกเวร และช่วงเวลา ในช่องสีเหลือง'],['ในเวลา = เวรเช้า จ.–ศ. ที่ไม่ใช่วันหยุด (แท็บ "วันหยุด") · นอกเวลา = ที่เหลือ']]},
+    {op:'format',sheet:SUMS,a1:'D1:D2',italic:true,color:'#64748b'},
+    {op:'write',sheet:SUMS,a1:'Z1:Z4',values:[['=IF($B$2="ทั้งวัน","*",$B$2)'],['=DATE(YEAR($B$1),MONTH($B$1),1)'],['=EOMONTH($B$1,0)'],['=IF($B$3="ทั้งหมด","*",$B$3)']]},
+    {op:'hideCol',sheet:SUMS,col:26},
+    {op:'write',sheet:SUMS,a1:'B4',values:[['วันที่เลือก (ตามเวร)']]},{op:'write',sheet:SUMS,a1:'I4',values:[['ทั้งเดือน']]},
+    {op:'write',sheet:SUMS,a1:'A5:N5',values:[['ยอดผู้ป่วย','R','E','U','L','N','รวม','','R','E','U','L','N','รวม']]},
+    Object.assign({op:'format',sheet:SUMS,a1:'A4:N5'},H),{op:'format',sheet:SUMS,a1:'H4:H5',bg:null},
+    {op:'clear',sheet:SUMS,a1:'A6:N100'}];
+  const lv=LEVELS.concat([null]);
+  ops.push({op:'write',sheet:SUMS,a1:'A6:N'+(5+SGROUPS.length),values:SGROUPS.map(g=>[g[0]].concat(lv.map(l=>sumFormula(g[1],'day',l)),[''],lv.map(l=>sumFormula(g[1],'month',l))))});
+  const ar=6+SGROUPS.length+1;
+  ops.push({op:'format',sheet:SUMS,a1:'A6:N100',bold:false,bg:null,color:'#0f172a',align:'center'},{op:'format',sheet:SUMS,a1:'A6:A100',align:'left'});
+  ops.push({op:'format',sheet:SUMS,a1:'G6:G'+(5+SGROUPS.length),bold:true,bg:'#ecfeff'},{op:'format',sheet:SUMS,a1:'N6:N'+(5+SGROUPS.length),bold:true,bg:'#ecfeff'});
+  ops.push({op:'write',sheet:SUMS,a1:'A'+ar+':C'+ar,values:[['กิจกรรม / หัตถการ','วันที่เลือก','ทั้งเดือน']]},Object.assign({op:'format',sheet:SUMS,a1:'A'+ar+':C'+ar},H));
+  ops.push({op:'write',sheet:SUMS,a1:'A'+(ar+1)+':C'+(ar+SACTS.length),values:SACTS.map(a=>[a[0],sumFormula(a[1],'day'),sumFormula(a[1],'month')])});
+  return ops; }
+async function syncHolidays(){ const hk=Object.keys(HOL).filter(k=>HOL[k]).sort();
+  const ops=[{op:'ensureSheet',sheet:HOLS},{op:'clear',sheet:HOLS,a1:'A2:A'}];
+  if(hk.length) ops.push({op:'write',sheet:HOLS,a1:'A2:A'+(hk.length+1),values:hk.map(k=>[{d:k}])});
+  ops.push({op:'read',sheet:SHEET,keyCol:KEYCOL,dateCol:2,cols:[2,3]});
+  const r=await pipe(ops); if(!r) return false; const rows=r[r.length-1].rows;
+  if(rows.length){ const w=await pipe([{op:'write',sheet:SHEET,a1:'W2:W'+(rows.length+1),values:rows.map(x=>[typeof x[0]==='string'&&x[0]?timeLabel(x[0],String(x[1]).trim()):''])}]); if(!w) return false; }
+  return true; }
+
+/* ---- ส่งเคสที่ปิดแล้ว / ลบ / เก็บกวาด ---- */
 let syncing=false, syncT=null;
 function schedSync(){ clearTimeout(syncT); syncT=setTimeout(syncAll,2500); }
-async function syncAll(){ if(syncing||!API||!fdb||!loaded) return; syncing=true;
+async function checkPipe(){ try{ const j=await (await fetch(API)).json(); PIPE_OK=!!(j.ok&&j.app==='erdata-pipe'); }catch(e){ PIPE_OK=null; } updHome(); return PIPE_OK; }
+async function syncAll(){ if(syncing||!API||!fdb||!loaded||SHEETVER===null||HOLSYNC===null) return; syncing=true;
   try{
-    const hk=Object.keys(HOL).filter(k=>HOL[k]).sort(); const hs=hk.join(',')||'none';
-    if(HOLSYNC!==null&&HOLSYNC!==hs){ const r=await post({action:'hol',dates:hk}); if(r&&r.ok) await fdb.ref(BASE+'/holSync').set(hs); }
-    for(const id in TOMB){ const r=await post({action:'del',qid:id}); if(r&&r.ok) await fdb.ref(BASE+'/tomb/'+id).remove(); }
-    for(const id in CASES){ const c=CASES[id]; if(!c||c.status!=='closed'||!c.updatedAt||c.syncedAt===c.updatedAt) continue;
-      const ver=c.updatedAt; const r=await post({action:'add',rec:toRec(id,c)});
-      if(r&&r.ok) await fdb.ref(BASE+'/live/'+id+'/syncedAt').set(ver); else break; }
-    // เก็บกวาด: เคสที่ปิดและส่งเข้า Sheet แล้ว เก่ากว่าเมื่อวาน → เอาออกจากตารางสด (ข้อมูลอยู่ใน Sheet)
+    if(PIPE_OK!==true&&!(await checkPipe())) return;
+    if(!(SHEETVER&&SHEETVER.url===API&&SHEETVER.v===SHEET_VER)){
+      const r=await pipe(setupOps()); if(!r) return;
+      if(!(await syncHolidays())) return;
+      await fdb.ref(BASE+'/sheetVer').set({url:API,v:SHEET_VER,at:TS()});
+      await fdb.ref(BASE+'/holSync').set(API+'|'+(Object.keys(HOL).filter(k=>HOL[k]).sort().join(',')));
+    }
+    const hs=API+'|'+Object.keys(HOL).filter(k=>HOL[k]).sort().join(',');
+    if(HOLSYNC!==hs){ if(await syncHolidays()) await fdb.ref(BASE+'/holSync').set(hs); }
+    const dels=Object.keys(TOMB);
+    if(dels.length){ const r=await pipe(dels.map(id=>({op:'del',sheet:SHEET,keyCol:KEYCOL,key:id}))); if(r) for(const id of dels) await fdb.ref(BASE+'/tomb/'+id).remove(); }
+    const todo=Object.keys(CASES).filter(id=>{ const c=CASES[id]; return c&&c.status==='closed'&&c.updatedAt&&c.syncedAt!==c.updatedAt&&c.cat&&c.level; });
+    for(let i=0;i<todo.length;i+=20){ const part=todo.slice(i,i+20), ver=part.map(id=>CASES[id].updatedAt);
+      const r=await pipe(part.map(id=>({op:'upsert',sheet:SHEET,keyCol:KEYCOL,key:id,row:sheetRow(id,CASES[id]),nf:SHEET_NF}))); if(!r) break;
+      const up={}; part.forEach((id,j)=>up[id+'/syncedAt']=ver[j]); await fdb.ref(BASE+'/live').update(up); }
+    // เก็บกวาด: ปิดและส่งเข้าชีตแล้ว เก่ากว่าเมื่อวาน → เอาออกจากตารางสด (ข้อมูลอยู่ในชีต)
     const lim=prevKey(skey(ymd(bkk()),'ดึก'),3);
     for(const id in CASES){ const c=CASES[id]; if(c&&c.status==='closed'&&c.syncedAt===c.updatedAt&&caseKey(c)<lim&&(c.closedKey||'')<lim) await fdb.ref(BASE+'/live/'+id).remove(); }
   }finally{ syncing=false; updHome(); } }
 setInterval(syncAll,60000);
 window.addEventListener('online',syncAll);
 function unsynced(){ return Object.values(CASES).filter(c=>c&&c.status==='closed'&&c.syncedAt!==c.updatedAt).length; }
-function updHome(){ $('cfgWarn').classList.toggle('on',!API); const n=unsynced(); $('pendN').textContent=n; $('pendBar').classList.toggle('on',n>0); }
+function updHome(){ $('cfgWarn').classList.toggle('on',!API||PIPE_OK===false);
+  $('cfgWarn').textContent=!API?'ยังไม่ได้เชื่อม Google Sheet — กด ⚙️ มุมขวาบน':'โค้ด Apps Script ในชีตยังเป็นรุ่นเก่า — วางโค้ด "ท่อ" ตัวใหม่แล้ว Deploy เวอร์ชันใหม่';
+  const n=unsynced(); $('pendN').textContent=n; $('pendBar').classList.toggle('on',n>0); }
+
+/* ---- สรุป: อ่านแถวของเดือนจากชีต แล้วนับในเครื่อง ---- */
+const RKEYS=['date','shift','cat','level','svc','dx','via','obs','admit','dc','ft','med','ert','note'], RCOLS=[2,3,7,8,9,10,11,12,13,15,16,17,18,19];
+function m_(rec,crit){ for(const [f,v] of crit){ const x=String(rec[f]==null?'':rec[f]).trim().toLowerCase();
+    if(v==='<>'){ if(!x) return false; } else if(v[0]==='*'){ if(!x.includes(v.replace(/\*/g,'').toLowerCase())) return false; } else if(x!==v.toLowerCase()) return false; } return true; }
+function any_(rec,alts){ return alts.some(a=>m_(rec,a)); }
+function computeSummary(rows,date){
+  const B=['ดึก','เช้า','บ่าย','รวม','month','รวม|in','รวม|out','month|in','month|out'];
+  const G={}; B.forEach(b=>G[b]=SGROUPS.map(()=>[0,0,0,0,0,0]));
+  const A=SACTS.map(()=>[0,0,0,0,0,0,0,0]);
+  rows.forEach(v=>{ const rec={}; RKEYS.forEach((k,i)=>rec[k]=v[i]); const key=rec.date; if(typeof key!=='string'||!key) return;
+    const li=LEVELS.indexOf(String(rec.level).trim().toUpperCase()), shift=String(rec.shift).trim(), si=SHIFTS.indexOf(shift);
+    const io=isInHours(key,shift)?'in':'out', bs=['month','month|'+io];
+    if(key===date){ bs.push('รวม','รวม|'+io); if(si>=0) bs.push(SHIFTS[si]); }
+    SGROUPS.forEach((g,gi)=>{ if(!any_(rec,g[1])) return; bs.forEach(b=>{ if(li>=0) G[b][gi][li]++; G[b][gi][5]++; }); });
+    SACTS.forEach((a,ai)=>{ if(!any_(rec,a[1])) return; A[ai][3]++; A[ai][io==='in'?6:7]++; if(key===date){ if(si>=0) A[ai][si]++; A[ai][io==='in'?4:5]++; } }); });
+  const groups={}; B.forEach(b=>groups[b]=SGROUPS.map((g,gi)=>[g[0]].concat(G[b][gi])));
+  return {ok:true,date,groups,act:SACTS.map((a,ai)=>[a[0]].concat(A[ai]))}; }
+const MONTH_CACHE={};
+async function fetchMonth(ym,force){ if(MONTH_CACHE[ym]&&!force&&Date.now()-MONTH_CACHE[ym].at<120000) return MONTH_CACHE[ym].rows;
+  const r=await pipe([{op:'read',sheet:SHEET,keyCol:KEYCOL,dateCol:2,from:ym+'-01',to:ym+'-31',cols:RCOLS}]); if(!r) throw new Error('อ่านชีตไม่สำเร็จ');
+  MONTH_CACHE[ym]={rows:r[0].rows,at:Date.now()}; return r[0].rows; }
 
 /* =================== วันหยุด (มีผลต่อสรุป ในเวลา / นอกเวลาราชการ) =================== */
 const TH_M=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -498,9 +590,9 @@ function saveCfg(){ const p=$('cfgPass').value.trim(), u=$('cfgUrl').value.trim(
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)){ toast('URL ไม่ถูกต้อง (ต้องลงท้าย /exec)'); return; }
   API=u; lsSet('erdata_url',u); if(fdb) fdb.ref('portal/erdataUrl').set(u);
   hide('cfgModal'); updHome(); toast('บันทึกแล้ว · กำลังทดสอบ…');
-  fetch(u+'?action=ping').then(r=>r.json()).then(j=>{ toast(j.ok?'เชื่อม Google Sheet ได้ ✓':'เชื่อมไม่สำเร็จ'); if(j.ok) syncAll(); }).catch(()=>toast('เชื่อมไม่สำเร็จ — ตรวจสิทธิ์ "Anyone"')); }
+  PIPE_OK=null; checkPipe().then(ok=>{ toast(ok?'เชื่อม Google Sheet ได้ ✓':(ok===false?'เชื่อมได้ แต่โค้ดในชีตยังเป็นรุ่นเก่า':'เชื่อมไม่สำเร็จ — ตรวจสิทธิ์ "Anyone"'),3500); if(ok) syncAll(); }); }
 
-/* =================== สรุปภาพรวม (Apps Script นับจากแท็บ "ข้อมูล" — เฉพาะเคสที่ปิดแล้ว) =================== */
+/* =================== สรุปภาพรวม (นับจากแท็บ "ข้อมูล" — เฉพาะเคสที่ปิดแล้ว) =================== */
 const SM={mode:'shift',shift:curShift(),time:'all',data:null,date:''};
 function openSummary(){ if(!$('sDate').value) $('sDate').value=ymd(bkk()); go('sum'); paintSeg(); loadSummary(); }
 function paintSeg(){ $('sMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===SM.mode));
@@ -509,7 +601,7 @@ function paintSeg(){ $('sMode').querySelectorAll('button').forEach(b=>b.classLis
 async function loadSummary(force){ const d=$('sDate').value; if(!API){ $('sumBody').innerHTML='<div class="muted">ยังไม่ได้เชื่อม Google Sheet</div>'; return; }
   if(SM.data&&SM.date===d&&!force){ renderSummary(); return; }
   $('sumBody').innerHTML='<div class="muted">กำลังโหลดจาก Google Sheet…</div>';
-  try{ const j=await (await fetch(API+'?action=summary&date='+encodeURIComponent(d))).json(); if(!j.ok) throw new Error(j.error||'error'); SM.data=j; SM.date=d; renderSummary(); }
+  try{ const rows=await fetchMonth(d.slice(0,7),force); SM.data=computeSummary(rows,d); SM.date=d; renderSummary(); }
   catch(e){ $('sumBody').innerHTML='<div class="muted">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>'; } }
 function cell(v,cls){ return `<td class="n ${v?'':'z'} ${cls||''}">${v||0}</td>`; }
 function renderSummary(){ const j=SM.data; if(!j||!j.groups) return;
