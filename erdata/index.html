@@ -533,8 +533,8 @@ function caseMenu(id){ const c=CASES[id]; const t=v=>v?new Date(v).toLocaleStrin
 const SKEYS=["ts", "date", "shift", "hn", "name", "age", "cat", "level", "svc", "dx", "via", "obs", "admit", "ward", "dc", "ft", "med", "ert", "note", "qid", "by", "closed", "time", "rowtype"];
 const SGROUPS=[["ยอดรวม", [[]]], ["อุบัติเหตุทั่วไป", [[["cat", "อุบัติเหตุทั่วไป"]]]], ["อุบัติเหตุจราจร", [[["cat", "อุบัติเหตุจราจร"]]]], ["อุบัติเหตุทั้งหมด", [[["cat", "อุบัติเหตุทั่วไป"]], [["cat", "อุบัติเหตุจราจร"]]]], ["เจ็บป่วย", [[["cat", "เจ็บป่วย"]]]], ["บริการทั่วไป", [[["cat", "บริการทั่วไป"]]]], ["Admit", [[["admit", "Admit"]]]], ["จำหน่าย", [[["dc", "<>"]]]], ["สังเกตอาการ", [[["obs", "<>"]]]]];
 const SACTS=[["EMS (ALS+ILS+fast pass)", [[["via", "ALS"]], [["via", "ILS"]], [["via", "EMS fast pass"]]]], ["ALS", [[["via", "ALS"]]]], ["ILS", [[["via", "ILS"]]]], ["EMS fast pass", [[["via", "EMS fast pass"]]]], ["Refer in", [[["via", "Refer in"]]]], ["Refer back", [[["via", "Refer back"]]]], ["OPD", [[["via", "OPD"]]]], ["Refer out", [[["dc", "refer out"]]]], ["Fast track Sepsis", [[["ft", "Sepsis"]]]], ["Fast track Stroke", [[["ft", "Stroke"]]]], ["Fast track STEMI", [[["ft", "STEMI"]]]], ["Fast track Trauma", [[["ft", "Trauma"]]]], ["Fast track Neuro", [[["ft", "Neuro"]]]], ["Fast track Vascular", [[["ft", "Vascular"]]]], ["Set OR", [[["ft", "Set OR"]]]], ["EMS Hypoglycemia", [[["dx", "*hypoglycemia*"], ["via", "ALS"]], [["dx", "*hypoglycemia*"], ["via", "ILS"]]]], ["Revisit", [[["note", "*revisit*"]]]], ["ERT ถูกต้อง", [[["ert", "ถูกต้อง"]]]], ["ERT ไม่ถูกต้อง", [[["ert", "ไม่ถูกต้อง"]]]], ["ไม่รอตรวจ", [[["dc", "ไม่รอตรวจ"]]]], ["ปฏิเสธการรักษา", [[["dc", "ปฏิเสธการรักษา"]]]], ["Dead ER", [[["dc", "Dead ER"]]]], ["Dead Pre Hos.", [[["dc", "Dead Pre Hos."]]]], ["ทำแผล", [[["svc", "*ทำแผล*"]]]], ["พ่นยา", [[["svc", "*พ่นยา*"]]]], ["ฉีดยา", [[["svc", "*ฉีดยา*"]]]], ["ให้สารน้ำ", [[["svc", "*ให้สารน้ำ*"]]]], ["เปลี่ยน NG", [[["svc", "*เปลี่ยน NG*"]]]], ["เปลี่ยน foley", [[["svc", "*เปลี่ยน foley*"]]]], ["เจาะท้อง", [[["svc", "*เจาะท้อง*"]]]], ["ตรวจต่อ", [[["svc", "*ตรวจต่อ*"]]]], ["ชันสูตร", [[["svc", "*ชันสูตร*"]]]], ["ตรวจสารเสพติด", [[["svc", "*ตรวจสารเสพติด*"]]]], ["ฝากศพ", [[["svc", "*ฝากศพ*"]]]], ["อื่นๆ", [[["svc", "*อื่นๆ*"]]]], ["Observe 2–3.5 ชม.", [[["obs", "Observe"]]]], ["Observe > 3.5 ชม.", [[["obs", "Observe > 3.5 ชม."]]]], ["ASA(300) 1 tab", [[["med", "ASA(300) 1 tab"]]]], ["Plavix(25) 4 tabs", [[["med", "Plavix(25) 4 tabs"]]]], ["Plavix(25) 8 tabs", [[["med", "Plavix(25) 8 tabs"]]]], ["Isodril(5) 1 tab", [[["med", "Isodril(5) 1 tab"]]]], ["Para(500) 1 tab", [[["med", "Para(500) 1 tab"]]]], ["Para(250) 1 tab", [[["med", "Para(250) 1 tab"]]]], ["Para Syr.", [[["med", "Para Syr."]]]]];
-const SHEET='ข้อมูล', HOLS='วันหยุด', SUMS='สรุป', SHEET_VER=2, KEYCOL=20;
-/* แถว "ยกมา" = เคสเดิมในเวรถัดไป (เก็บหัตถการของเวรนั้น) · กลุ่มผู้ป่วยนับเฉพาะแถว "ใหม่" */
+const SHEET='ข้อมูล', HOLS='วันหยุด', SUMS='สรุป', SHEET_VER=3, KEYCOL=20;
+/* แถว "ยกมา" = เคสเดิมในเวรถัดไป (เก็บหัตถการของเวรนั้น) · นับ productivity ทุกเวรที่ดูแล (เคสยกมานับในทั้งสองเวร) · แถว "ยกมาจากเวรก่อน" บอกว่าในยอดมีเคสยกมากี่ราย */
 const CARRY_G=['ยกมาจากเวรก่อน',[[['rowtype','ยกมา']]]];
 const ALLG=SGROUPS.concat([CARRY_G]);
 const SHEET_NF={1:'dd/mm/yyyy hh:mm',2:'dd/mm/yyyy'};
@@ -581,7 +581,7 @@ function setupOps(){ const H={bold:true,color:'#ffffff',bg:'#0e7490',align:'cent
     Object.assign({op:'format',sheet:SUMS,a1:'A4:N5'},H),{op:'format',sheet:SUMS,a1:'H4:H5',bg:null},
     {op:'clear',sheet:SUMS,a1:'A6:N100'}];
   const lv=LEVELS.concat([null]);
-  ops.push({op:'write',sheet:SUMS,a1:'A6:N'+(5+ALLG.length),values:ALLG.map(g=>{ const nc=g!==CARRY_G; return [g[0]].concat(lv.map(l=>sumFormula(g[1],'day',l,nc)),[''],lv.map(l=>sumFormula(g[1],'month',l,nc))); })});
+  ops.push({op:'write',sheet:SUMS,a1:'A6:N'+(5+ALLG.length),values:ALLG.map(g=>{ const nc=false; return [g[0]].concat(lv.map(l=>sumFormula(g[1],'day',l,nc)),[''],lv.map(l=>sumFormula(g[1],'month',l,nc))); })});
   const ar=6+ALLG.length+1;
   ops.push({op:'format',sheet:SUMS,a1:'A6:N100',bold:false,bg:null,color:'#0f172a',align:'center'},{op:'format',sheet:SUMS,a1:'A6:A100',align:'left'});
   ops.push({op:'format',sheet:SUMS,a1:'G6:G'+(5+ALLG.length),bold:true,bg:'#ecfeff'},{op:'format',sheet:SUMS,a1:'N6:N'+(5+ALLG.length),bold:true,bg:'#ecfeff'},{op:'format',sheet:SUMS,a1:'A'+(5+ALLG.length)+':N'+(5+ALLG.length),color:'#b45309'});
@@ -686,7 +686,7 @@ function computeSummary(rows,date){
     const io=isInHours(key,shift)?'in':'out', bs=['month','month|'+io];
     if(key===date){ bs.push('รวม','รวม|'+io); if(si>=0) bs.push(SHIFTS[si]); }
     const isC=String(rec.rowtype).trim()==='ยกมา';
-    ALLG.forEach((g,gi)=>{ if(g!==CARRY_G&&isC) return; if(!any_(rec,g[1])) return; bs.forEach(b=>{ if(li>=0) G[b][gi][li]++; G[b][gi][5]++; }); });
+    ALLG.forEach((g,gi)=>{ if(!any_(rec,g[1])) return; bs.forEach(b=>{ if(li>=0) G[b][gi][li]++; G[b][gi][5]++; }); });
     SACTS.forEach((a,ai)=>{ if(!any_(rec,a[1])) return; A[ai][3]++; A[ai][io==='in'?6:7]++; if(key===date){ if(si>=0) A[ai][si]++; A[ai][io==='in'?4:5]++; } }); });
   const groups={}; B.forEach(b=>groups[b]=ALLG.map((g,gi)=>[g[0]].concat(G[b][gi])));
   return {ok:true,date,groups,act:SACTS.map((a,ai)=>[a[0]].concat(A[ai]))}; }
@@ -737,7 +737,7 @@ function renderSummary(){ if(!SM.sheetRows) return; const M=mergedRows(SM.sheetR
   const tt = SM.mode==='shift'||SM.time==='all' ? '' : '|'+SM.time;
   const bk = SM.mode==='month' ? 'month'+tt : (SM.mode==='day' ? 'รวม'+tt : SM.shift);
   const rows=j.groups[bk]||[], tot=n=>{ const r=rows.find(x=>x[0]===n); return r?r[6]:0; };
-  let h=`<div class="kpis">${SM.mode==='shift'?`<div class="kpi"><div class="v">${tot('ยอดรวม')+tot('ยกมาจากเวรก่อน')}</div><div class="k">ดูแลเวรนี้</div></div><div class="kpi"><div class="v">${tot('ยอดรวม')}</div><div class="k">มาเวรนี้</div></div><div class="kpi"><div class="v" style="color:#b45309">${tot('ยกมาจากเวรก่อน')}</div><div class="k">ยกมา</div></div>`:`<div class="kpi"><div class="v">${tot('ยอดรวม')}</div><div class="k">ผู้ป่วยทั้งหมด</div></div>`}<div class="kpi"><div class="v">${tot('Admit')}</div><div class="k">Admit</div></div><div class="kpi"><div class="v">${tot('จำหน่าย')}</div><div class="k">จำหน่าย</div></div><div class="kpi"><div class="v">${tot('สังเกตอาการ')}</div><div class="k">สังเกตอาการ</div></div></div>`;
+  let h=`<div class="kpis"><div class="kpi"><div class="v">${tot('ยอดรวม')}</div><div class="k">${SM.mode==='shift'?'ดูแลเวรนี้':'นับตามเวร (รวมยกมา)'}</div></div><div class="kpi"><div class="v">${tot('ยอดรวม')-tot('ยกมาจากเวรก่อน')}</div><div class="k">${SM.mode==='shift'?'มาเวรนี้':'ผู้ป่วยใหม่'}</div></div><div class="kpi"><div class="v" style="color:#b45309">${tot('ยกมาจากเวรก่อน')}</div><div class="k">ยกมา</div></div><div class="kpi"><div class="v">${tot('Admit')}</div><div class="k">Admit</div></div><div class="kpi"><div class="v">${tot('จำหน่าย')}</div><div class="k">จำหน่าย</div></div><div class="kpi"><div class="v">${tot('สังเกตอาการ')}</div><div class="k">สังเกตอาการ</div></div></div>`;
   h+=`<div class="sec">ยอดผู้ป่วย</div><div class="tscroll"><table class="t"><tr><th></th>${LEVELS.map(l=>`<th><span class="lvh" style="background:${LV_COLOR[l]}">${l}</span></th>`).join('')}<th>รวม</th></tr>`;
   rows.forEach(r=>{ h+=`<tr><td>${esc(r[0])}</td>`+[1,2,3,4,5].map(i=>cell(r[i])).join('')+cell(r[6],'tot')+'</tr>'; });
   h+='</table></div>';
