@@ -47,17 +47,17 @@
   .st.c{border-color:#fcd34d}
   #s-entry.on{display:flex;flex-direction:column;height:100vh;height:100dvh}
   .gridwrap{overflow:auto;flex:1;padding-bottom:110px}
-  table.g{border-collapse:separate;border-spacing:0;font-size:15px;table-layout:fixed}
-  table.g th{position:sticky;top:0;z-index:5;background:#f1f5f9;color:var(--muted);font-weight:600;font-size:13px;padding:8px 10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--line)}
+  table.g{border-collapse:separate;border-spacing:0;font-size:14px;table-layout:fixed}
+  table.g th{position:sticky;top:0;z-index:5;background:#f1f5f9;color:var(--muted);font-weight:600;font-size:12px;line-height:1.25;padding:6px 6px;text-align:left;white-space:normal;overflow:hidden;border-bottom:1px solid var(--line);height:40px;vertical-align:middle}
   table.g td{border-bottom:1px solid #eef2f6;padding:0;background:#fff;white-space:nowrap;height:52px;overflow:hidden}
-  table.g td .c{display:block;height:52px;line-height:52px;padding:0 10px;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  table.g td .c{display:block;height:52px;line-height:52px;padding:0 6px;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   table.g td .c .lvp{line-height:1.4;vertical-align:middle}
   table.g td .c:hover{background:#f0fdfa}
   table.g td .c.e{color:#cbd5e1}
   table.g td .c.req{box-shadow:inset 0 -2px 0 #fcd34d}
   table.g td .c.na{color:#e2e8f0;cursor:default;background:#fafafa}
   table.g .sx{position:sticky;left:0;z-index:4}
-  table.g .sx2{position:sticky;left:46px;z-index:4;box-shadow:2px 0 0 #eef2f6}
+  table.g .sx2{position:sticky;left:30px;z-index:4;box-shadow:2px 0 0 #eef2f6}
   table.g th.sx,table.g th.sx2{z-index:6}
   table.g td.no .c{text-align:center;font-family:'Inter';font-weight:700;color:var(--muted);padding:0}
   tr.carry td.no .c{color:#b45309;font-size:12px;font-family:inherit}
@@ -66,14 +66,15 @@
   tr.closed td .c{color:#64748b}
   tr.flash td{animation:fl 1.6s}
   @keyframes fl{0%{background:#cffafe}100%{background:#fff}}
-  .lvp{display:inline-block;min-width:28px;text-align:center;border-radius:8px;color:#fff;font-family:'Inter';font-weight:800;padding:3px 6px}
-  .by{font-size:13px;line-height:1.2;color:var(--muted)}
+  .lvp{display:inline-block;min-width:26px;text-align:center;border-radius:7px;color:#fff;font-family:'Inter';font-weight:800;padding:2px 5px}
+  table.g td .c.by{font-size:12.5px;line-height:1.25;color:var(--muted);display:flex;flex-direction:column;justify-content:center}
+  .by span,.by small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .by small{display:block;color:#94a3b8;font-size:11px}
-  .cls{border:none;border-radius:10px;padding:8px 12px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .cls{border:none;border-radius:9px;padding:6px 7px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;line-height:1.3;vertical-align:middle;white-space:nowrap}
   .cls.go{background:var(--brand);color:#fff}
   .cls.miss{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}
   .cls.done{background:#dcfce7;color:#166534}
-  .sync{font-size:11px;color:#94a3b8;margin-left:6px}
+  .sync{font-size:11px;color:#94a3b8;margin-left:3px}
   .empty{padding:40px 16px;text-align:center;color:var(--muted)}
   .fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;border:none;border-radius:999px;padding:16px 24px;font-size:18px;font-weight:700;font-family:'Prompt';color:#fff;background:var(--brand);box-shadow:0 10px 24px rgba(14,116,144,.35);cursor:pointer}
   /* แก้ไขในช่อง */
@@ -83,6 +84,7 @@
   table.g td .c.ed.hv{box-shadow:inset 0 0 0 2px #22d3ee,0 0 14px rgba(34,211,238,.45);background:#ecfeff}
   table.g td .c.nm{display:flex;gap:6px;align-items:center}
   table.g td .c.nm .ci{min-width:0;width:50%}
+  .pw{-webkit-text-security:disc}
   .ci{width:100%;border:none;outline:none;background:transparent;font:inherit;font-size:15px;color:var(--ink);padding:0;height:30px;line-height:30px;vertical-align:middle}
   .ci.num{font-family:'Inter'}
   table.g td .c.nm .ci{border-bottom:1px dashed #cbd5e1}
@@ -251,7 +253,7 @@
   <div class="calgrid" id="calG"></div>
   <div class="calft">
     <div class="lg"><span><i style="background:#ffe4e6;border:1px solid #fda4af"></i>วันหยุด</span><span><i style="background:#f8fafc;border:1px solid #e2e8f0"></i>เสาร์–อาทิตย์</span></div>
-    <div class="unl" id="calUnl"><input class="inp num" type="password" id="calPass" inputmode="numeric" placeholder="รหัส admin เพื่อแก้ไข"><button class="ib pri" onclick="calUnlock()">แก้ไข</button></div>
+    <div class="unl" id="calUnl"><input class="inp num pw" type="text" id="calPass" inputmode="numeric" placeholder="รหัส admin เพื่อแก้ไข"><button class="ib pri" onclick="calUnlock()">แก้ไข</button></div>
     <button class="ib" onclick="hide('holModal')">ปิด</button>
   </div>
 </div></div>
@@ -259,7 +261,7 @@
 <!-- ===== ตั้งค่า ===== -->
 <div class="ov hide" id="cfgModal"><div class="modal">
   <h3>⚙️ เชื่อม Google Sheet</h3>
-  <span class="lbl">รหัส admin (เดียวกับหน้า portal)</span><input class="inp num" type="password" id="cfgPass" inputmode="numeric">
+  <span class="lbl">รหัส admin (เดียวกับหน้า portal)</span><input class="inp num pw" type="text" id="cfgPass" inputmode="numeric">
   <span class="lbl" style="margin-top:10px">URL เว็บแอปของ Apps Script</span><input class="inp" id="cfgUrl" placeholder="https://script.google.com/macros/s/…/exec">
   <div class="mbtn"><button class="cancel" onclick="hide('cfgModal')">ยกเลิก</button><button class="ok" onclick="saveCfg()">บันทึก</button></div>
 </div></div>
@@ -297,7 +299,12 @@ const FIELDS=[
   {k:'ert',t:'ERT',type:'chip',opts:ERT},
   {k:'note',t:'ปัญหาอุปสรรค',type:'note',max:200},
 ];
-const COLW={hn:92,name:160,age:58,cat:140,level:66,dx:170,svc:210,via:116,obs:150,out:136,ward:116,ft:104,med:150,ert:100,note:180};
+/* ลำดับคอลัมน์ + ความกว้างตั้งต้น (ย่อ/ขยายให้พอดีหน้าจอ) */
+const COLS=['no','hn','name','age','cat','level','dx','svc','via','obs','out','ward','ft','med','status','by','ert','note'];
+const COLW={no:30,hn:66,name:100,age:38,cat:100,level:44,dx:92,svc:112,via:70,obs:84,out:84,ward:66,ft:66,med:80,status:94,by:62,ert:64,note:94};
+const COL_MIN=1000;
+function colWidths(){ const wrap=$('gridwrap'); const avail=Math.max(COL_MIN,(wrap&&wrap.clientWidth)||1200); const base=COLS.reduce((t,k)=>t+COLW[k],0);
+  const sc=(avail-COLW.no)/(base-COLW.no); const w={}; COLS.forEach(k=>w[k]=k==='no'?COLW.no:Math.floor(COLW[k]*sc)); w.total=avail; return w; }
 const BASE='portal/erdata';
 
 const $=id=>document.getElementById(id);
@@ -389,10 +396,11 @@ function renderGrid(){ if(!$('s-entry').classList.contains('on')) return;
   $('stats').innerHTML=st.map(s=>`<button class="st ${FILTER===s[0]?'on':''} ${s[0]==='carry'&&s[2]?'c':''}" data-f="${s[0]}">${s[1]}<b>${s[2]}</b></button>`).join('');
   $('stats').querySelectorAll('.st').forEach(b=>b.onclick=()=>{ FILTER=b.dataset.f; renderGrid(); });
   const flt={all:()=>true,own:r=>!r[2],carry:r=>r[2],open:r=>r[1].status!=='closed',closed:r=>r[1].status==='closed'}[FILTER]||(()=>true);
-  const rows=all.filter(flt), NC=FIELDS.length+3;
+  const rows=all.filter(flt), NC=COLS.length;
   const nums={}; own.forEach((r,i)=>nums[r[0]]=i+1);
-  let h='<colgroup><col style="width:46px">'+FIELDS.map(f=>`<col style="width:${COLW[f.k]||120}px">`).join('')+'<col style="width:104px"><col style="width:128px"></colgroup>';
-  h+='<tr><th class="sx">#</th>'+FIELDS.map((f,i)=>`<th class="${i===0?'sx2':''}">${f.t}</th>`).join('')+'<th>ผู้บันทึก</th><th>สถานะ</th></tr>';
+  const CW=colWidths(), TH={no:'#',status:'สถานะ',by:'ผู้บันทึก'};
+  let h='<colgroup>'+COLS.map(k=>`<col style="width:${CW[k]}px">`).join('')+'</colgroup>';
+  h+='<tr>'+COLS.map(k=>`<th class="${k==='no'?'sx':(k==='hn'?'sx2':'')}">${TH[k]||FIELDS.find(f=>f.k===k).t}</th>`).join('')+'</tr>';
   if(!loaded) h+=`<tr><td colspan="${NC}"><div class="empty">กำลังโหลด…</div></td></tr>`;
   else if(!rows.length) h+=`<tr><td colspan="${NC}"><div class="empty">${all.length?'ไม่มีรายการในตัวกรองนี้':'ยังไม่มีผู้ป่วยในเวรนี้ — กด ＋ ผู้ป่วยใหม่'}</div></td></tr>`;
   const now=Date.now(); let lastSec=null;
@@ -401,16 +409,18 @@ function renderGrid(){ if(!$('s-entry').classList.contains('on')) return;
     if(sec!==lastSec){ lastSec=sec; const n=rows.filter(r=>(r[2]?'c:'+caseKey(r[1]):'own')===sec).length;
       h+=`<tr class="secrow ${isCarry?'sc':''}"><td colspan="${NC}" style="height:auto"><span>${isCarry?'↪ ยกมาจาก '+esc(keyLabel(caseKey(c))):'มาเวรนี้ · '+esc(keyLabel(VIEW))}</span><b>${n} ราย</b></td></tr>`; }
     const cls=[isCarry?'carry':'',closedC?'closed':'',FLASH[id]&&now-FLASH[id]<1500?'flash':''].join(' ');
-    h+=`<tr class="${cls}" data-id="${id}"><td class="no sx"><div class="c" data-a="menu">${isCarry?'ยก':nums[id]}</div></td>`;
-    FIELDS.forEach((f,i)=>{ h+=`<td class="${i===0?'sx2':''}">${cellHTML(f,c,id,isCarry,closedC,miss)}</td>`; });
-    const by=esc(c.by||''), up=c.updatedBy&&c.updatedBy!==c.by?`<small>แก้: ${esc(c.updatedBy)}</small>`:'';
-    h+=`<td><div class="c by" data-a="menu">${by}${up}</div></td>`;
-    let stx;
-    if(closedC) stx=`<button class="cls done" data-a="reopen">✓ ปิดแล้ว</button>${c.syncedAt&&c.syncedAt===c.updatedAt?'':'<span class="sync" title="ยังไม่ส่งเข้า Sheet">⏳</span>'}`;
-    else if(miss.length) stx=`<button class="cls miss" data-a="fill">ขาด ${miss.length}</button>`;
-    else stx=`<button class="cls go" data-a="close">ปิดเคส</button>`;
-    h+=`<td><div class="c" style="cursor:default">${stx}</div></td></tr>`; });
-  $('grid').innerHTML=h; $('grid').style.width=(46+FIELDS.reduce((t,f)=>t+(COLW[f.k]||120),0)+104+128)+'px';
+    h+=`<tr class="${cls}" data-id="${id}">`;
+    COLS.forEach(k=>{
+      if(k==='no'){ h+=`<td class="no sx"><div class="c" data-a="menu">${isCarry?'ยก':nums[id]}</div></td>`; return; }
+      if(k==='by'){ const up=c.updatedBy&&c.updatedBy!==c.by?`<small>แก้: ${esc(c.updatedBy)}</small>`:''; h+=`<td><div class="c by" data-a="menu" title="${esc((c.by||'')+(c.updatedBy&&c.updatedBy!==c.by?' · แก้: '+c.updatedBy:''))}"><span>${esc(c.by||'')}</span>${up}</div></td>`; return; }
+      if(k==='status'){ let stx;
+        if(closedC) stx=`<button class="cls done" data-a="reopen">✓ ปิดแล้ว</button>${c.syncedAt&&c.syncedAt===c.updatedAt?'':'<span class="sync" title="ยังไม่ส่งเข้า Sheet">⏳</span>'}`;
+        else if(miss.length) stx=`<button class="cls miss" data-a="fill">ขาด ${miss.length}</button>`;
+        else stx=`<button class="cls go" data-a="close">ปิดเคส</button>`;
+        h+=`<td><div class="c stc" style="cursor:default">${stx}</div></td>`; return; }
+      const f=FIELDS.find(x=>x.k===k); h+=`<td class="${k==='hn'?'sx2':''}">${cellHTML(f,c,id,isCarry,closedC,miss)}</td>`; });
+    h+='</tr>'; });
+  $('grid').innerHTML=h; $('grid').style.width=CW.total+'px';
 }
 $('grid').addEventListener('click',e=>{ const tr=e.target.closest('tr[data-id]'); if(!tr) return; const id=tr.dataset.id, c=CASES[id]; if(!c) return;
   const a=e.target.closest('[data-a]'), f=e.target.closest('.c[data-f]');
@@ -441,10 +451,10 @@ function cellEl(id,k){ return document.querySelector(`#grid tr[data-id="${id}"] 
 function editCell(id,k,hover){ endEdit(true); const c=CASES[id], f=FIELDS.find(x=>x.k===k); if(!c||!f) return; let el=cellEl(id,k); if(!el){ renderGrid(); el=cellEl(id,k); } if(!el) return;
   if(!hover) el.scrollIntoView({block:'nearest',inline:'nearest'});
   IE={id,k,cell:el,type:f.type,hover:!!hover}; el.classList.add('ed'); if(hover) el.classList.add('hv');
-  if(f.type==='text'||f.type==='note'){ el.innerHTML=`<input class="ci ${f.num?'num':''}" maxlength="${f.max||100}" ${f.num?'inputmode="numeric"':''} value="${esc(c[k]||'')}">`;
-    const I=el.querySelector('input'); I.focus(); I.select(); I.onkeydown=keyNav; I.onblur=()=>setTimeout(()=>{ if(IE&&IE.cell===el&&!el.contains(document.activeElement)&&!$('dd').contains(document.activeElement)) endEdit(true); },120);
+  if(f.type==='text'||f.type==='note'){ el.innerHTML=`<input class="ci ${f.num?'num':''}" type="text" name="x${Date.now()}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" maxlength="${f.max||100}" ${f.num?'inputmode="numeric" pattern="[0-9]*"':''} value="${esc(c[k]||'')}">`;
+    const I=el.querySelector('input'); I.focus(); I.select(); I.onkeydown=keyNav; if(f.num) I.oninput=()=>{ const v=I.value.replace(/[^0-9]/g,''); if(v!==I.value) I.value=v; }; I.onblur=()=>setTimeout(()=>{ if(IE&&IE.cell===el&&!el.contains(document.activeElement)&&!$('dd').contains(document.activeElement)) endEdit(true); },120);
     if(f.type==='note') openDrop(el,`<div class="opt" data-rev="1"><i class="bx"></i>revisit</div>`,true); }
-  else if(f.type==='name'){ el.innerHTML=`<input class="ci" placeholder="ชื่อ" maxlength="40" value="${esc(c.name||'')}"><input class="ci" placeholder="นามสกุล" maxlength="40" value="${esc(c.sur||'')}">`;
+  else if(f.type==='name'){ el.innerHTML=`<input class="ci" type="text" name="a${Date.now()}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="ชื่อ" maxlength="40" value="${esc(c.name||'')}"><input class="ci" type="text" name="b${Date.now()}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" placeholder="นามสกุล" maxlength="40" value="${esc(c.sur||'')}">`;
     el.classList.add('nm'); const [a,b]=el.querySelectorAll('input'); a.focus(); a.select();
     a.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); b.focus(); b.select(); } else keyNav(e); }; b.onkeydown=keyNav;
     el.addEventListener('focusout',()=>setTimeout(()=>{ if(IE&&IE.cell===el&&!el.contains(document.activeElement)) endEdit(true); },120)); }
@@ -502,7 +512,7 @@ document.addEventListener('keydown',e=>{ if(!IE||!$('dd').classList.contains('on
   else if(e.key==='Escape'){ e.preventDefault(); endEdit(false); } });
 document.addEventListener('mousedown',e=>{ if(!IE) return; if($('dd').contains(e.target)||IE.cell.contains(e.target)) return; endEdit(true); },true);
 $('gridwrap').addEventListener('scroll',()=>{ if(IE&&$('dd').classList.contains('on')) posDrop(IE.cell); });
-window.addEventListener('resize',()=>{ if(IE&&$('dd').classList.contains('on')) posDrop(IE.cell); });
+let RZ_T=null; window.addEventListener('resize',()=>{ if(IE&&$('dd').classList.contains('on')) posDrop(IE.cell); clearTimeout(RZ_T); RZ_T=setTimeout(()=>{ if(!IE) renderGrid(); },150); });
 
 /* =================== เขียนข้อมูล =================== */
 function patch(id,p){ if(!fdb) return; const me=getMe(); if(!me){ openMe(()=>patch(id,p)); return; }
@@ -557,7 +567,6 @@ function setupOps(){ const H={bold:true,color:'#ffffff',bg:'#0e7490',align:'cent
     {op:'validation',sheet:SHEET,a1:'I2:I',allowInvalid:true},
     {op:'ensureSheet',sheet:HOLS},{op:'write',sheet:HOLS,a1:'A1',values:[['วันหยุด (นอกจากเสาร์-อาทิตย์)']]},{op:'format',sheet:HOLS,a1:'A1',bold:true},
     {op:'format',sheet:HOLS,a1:'A2:A',nf:'dd/mm/yyyy'},{op:'colWidth',sheet:HOLS,col:1,w:220},
-    {op:'dedupe',sheet:SHEET,keyCol:KEYCOL},
     {op:'ensureSheet',sheet:SUMS,index:1},
     {op:'write',sheet:SUMS,a1:'A1:A3',values:[['วันที่'],['เวร'],['ช่วงเวลา']]},{op:'format',sheet:SUMS,a1:'A1:A3',bold:true},
     {op:'write',sheet:SUMS,a1:'B1',values:[['=TODAY()']],ifEmpty:true},{op:'write',sheet:SUMS,a1:'B2',values:[['ทั้งวัน']],ifEmpty:true},{op:'write',sheet:SUMS,a1:'B3',values:[['ทั้งหมด']],ifEmpty:true},
@@ -582,37 +591,59 @@ function setupOps(){ const H={bold:true,color:'#ffffff',bg:'#0e7490',align:'cent
 async function syncHolidays(){ const hk=Object.keys(HOL).filter(k=>HOL[k]).sort();
   const ops=[{op:'ensureSheet',sheet:HOLS},{op:'clear',sheet:HOLS,a1:'A2:A'}];
   if(hk.length) ops.push({op:'write',sheet:HOLS,a1:'A2:A'+(hk.length+1),values:hk.map(k=>[{d:k}])});
-  ops.push({op:'read',sheet:SHEET,keyCol:KEYCOL,dateCol:2,cols:[2,3]});
+  ops.push({op:'read',sheet:SHEET,dateCol:2,cols:[2,3]});
   const r=await pipe(ops); if(!r) return false; const rows=r[r.length-1].rows;
   if(rows.length){ const w=await pipe([{op:'write',sheet:SHEET,a1:'W2:W'+(rows.length+1),values:rows.map(x=>[typeof x[0]==='string'&&x[0]?timeLabel(x[0],String(x[1]).trim()):''])}]); if(!w) return false; }
   return true; }
 
-/* ---- ส่งเคสที่ปิดแล้ว / ลบ / เก็บกวาด ---- */
-let syncing=false, syncT=null;
+/* ---- ส่งเคสที่ปิดแล้ว / ลบ / เก็บกวาด ----
+   เขียนแบบระบุแถวเอง (อ่านรหัสรายการคอลัมน์ T → แถวเดิม หรือแถวต่อท้าย) โดยถือ "กุญแจ" ใน Firebase ให้มีเครื่องเดียวที่เขียนชีตในเวลาเดียวกัน */
+let syncing=false, syncT=null; const CLIENT='c'+Math.random().toString(36).slice(2,10);
 function schedSync(){ clearTimeout(syncT); syncT=setTimeout(syncAll,2500); }
 async function checkPipe(){ try{ const j=await (await fetch(API)).json(); PIPE_OK=!!(j.ok&&j.app==='erdata-pipe'); }catch(e){ PIPE_OK=null; } updHome(); return PIPE_OK; }
+async function withLock(fn){ const ref=fdb.ref(BASE+'/sheetLock'); let got=false;
+  try{ const r=await ref.transaction(v=>{ const now=Date.now(); if(v&&v.by!==CLIENT&&now-(v.at||0)<90000) return; return {by:CLIENT,at:now}; }); got=r&&r.committed; }catch(e){ console.warn(e); }
+  if(!got) return false;
+  try{ return await fn(); } finally { try{ await ref.transaction(v=>v&&v.by===CLIENT?null:v); }catch(e){} } }
+async function keyRows(){ const r=await pipe([{op:'read',sheet:SHEET,cols:[KEYCOL],withRow:true}]); if(!r) return null;
+  const map={}; r[0].rows.forEach(x=>{ const k=String(x[0]).trim(); if(k) (map[k]=map[k]||[]).push(x[1]); }); return {map,last:Math.max(1,r[0].last||1)}; }
+function rowWrites(n,row){ return [{op:'write',sheet:SHEET,a1:'A'+n+':'+String.fromCharCode(64+row.length)+n,values:[row]},{op:'format',sheet:SHEET,a1:'A'+n,nf:SHEET_NF[1]},{op:'format',sheet:SHEET,a1:'B'+n,nf:SHEET_NF[2]}]; }
+/* ลบแถวที่รหัสซ้ำ: เก็บแถวล่างสุดไว้ ลบทั้งหมดแล้วเขียนกลับต่อท้าย */
+async function dedupeSheet(){ const r=await pipe([{op:'read',sheet:SHEET,cols:Array.from({length:24},(_,i)=>i+1),withRow:true}]); if(!r) return false;
+  const by={}; r[0].rows.forEach(x=>{ const k=String(x[KEYCOL-1]).trim(); if(k) (by[k]=by[k]||[]).push(x); });
+  const dup=Object.keys(by).filter(k=>by[k].length>1); if(!dup.length) return true;
+  const keep=dup.map(k=>by[k][by[k].length-1].slice(0,24).map((v,i)=>i===0&&typeof v==='number'?{t:v}:(i===1&&/^\d{4}-\d{2}-\d{2}$/.test(v)?{d:v}:(i===KEYCOL-1?"'"+v:(typeof v==='string'?xt(v):v)))));
+  if(!(await pipe(dup.map(k=>({op:'del',sheet:SHEET,keyCol:KEYCOL,key:k}))))) return false;
+  const kr=await keyRows(); if(!kr) return false; let n=kr.last; const ops=[]; keep.forEach(row=>ops.push(...rowWrites(++n,row)));
+  return !!(await pipe(ops)); }
 async function syncAll(){ if(syncing||!API||!fdb||!loaded||SHEETVER===null||HOLSYNC===null) return; syncing=true;
   try{
     if(PIPE_OK!==true&&!(await checkPipe())) return;
-    if(!(SHEETVER&&SHEETVER.url===API&&SHEETVER.v===SHEET_VER)){
-      const r=await pipe(setupOps()); if(!r) return;
-      if(!(await syncHolidays())) return;
-      await fdb.ref(BASE+'/sheetVer').set({url:API,v:SHEET_VER,at:TS()});
-      await fdb.ref(BASE+'/holSync').set(API+'|'+(Object.keys(HOL).filter(k=>HOL[k]).sort().join(',')));
-    }
-    const hs=API+'|'+Object.keys(HOL).filter(k=>HOL[k]).sort().join(',');
-    if(HOLSYNC!==hs){ if(await syncHolidays()) await fdb.ref(BASE+'/holSync').set(hs); }
-    const dels=Object.keys(TOMB);
-    if(dels.length){ const ops=[]; dels.forEach(id=>{ const ks=Array.isArray(TOMB[id])?TOMB[id]:[id]; ks.forEach(k=>ops.push({op:'del',sheet:SHEET,keyCol:KEYCOL,key:k})); });
-      const r=await pipe(ops); if(r) for(const id of dels) await fdb.ref(BASE+'/tomb/'+id).remove(); }
-    const todo=Object.keys(CASES).filter(id=>{ const c=CASES[id]; return c&&c.status==='closed'&&c.updatedAt&&c.syncedAt!==c.updatedAt&&c.cat&&c.level; });
-    for(let i=0;i<todo.length;i+=10){ const part=todo.slice(i,i+10), ver=part.map(id=>CASES[id].updatedAt), keys={}; const ops=[];
-      part.forEach(id=>{ const c=CASES[id], ks=sheetKeys(id,c); keys[id]=ks;
-        ops.push({op:'upsert',sheet:SHEET,keyCol:KEYCOL,key:id,row:sheetRow(id,c),nf:SHEET_NF});
-        ks.slice(1).forEach(k=>{ const sk=k.slice(id.length+1).replace('_','#'); ops.push({op:'upsert',sheet:SHEET,keyCol:KEYCOL,key:k,row:carryRow(id,c,sk),nf:SHEET_NF}); });
-        (c.syncedKeys||[]).filter(k=>!ks.includes(k)).forEach(k=>ops.push({op:'del',sheet:SHEET,keyCol:KEYCOL,key:k})); });
-      const r=await pipe(ops); if(!r) break;
-      const up={}; part.forEach((id,j)=>{ up[id+'/syncedAt']=ver[j]; up[id+'/syncedKeys']=keys[id]; }); await fdb.ref(BASE+'/live').update(up); }
+    await withLock(async()=>{
+      if(!(SHEETVER&&SHEETVER.url===API&&SHEETVER.v===SHEET_VER)){
+        const r=await pipe(setupOps()); if(!r) return;
+        if(!(await dedupeSheet())) return;
+        if(!(await syncHolidays())) return;
+        await fdb.ref(BASE+'/sheetVer').set({url:API,v:SHEET_VER,at:TS()});
+        await fdb.ref(BASE+'/holSync').set(API+'|'+(Object.keys(HOL).filter(k=>HOL[k]).sort().join(',')));
+      }
+      const hs=API+'|'+Object.keys(HOL).filter(k=>HOL[k]).sort().join(',');
+      if(HOLSYNC!==hs){ if(await syncHolidays()) await fdb.ref(BASE+'/holSync').set(hs); }
+      const dels=Object.keys(TOMB);
+      if(dels.length){ const ops=[]; dels.forEach(id=>{ const ks=Array.isArray(TOMB[id])?TOMB[id]:[id]; ks.forEach(k=>ops.push({op:'del',sheet:SHEET,keyCol:KEYCOL,key:k})); });
+        const r=await pipe(ops); if(r) for(const id of dels) await fdb.ref(BASE+'/tomb/'+id).remove(); }
+      const todo=Object.keys(CASES).filter(id=>{ const c=CASES[id]; return c&&c.status==='closed'&&c.updatedAt&&c.syncedAt!==c.updatedAt&&c.cat&&c.level; });
+      for(let i=0;i<todo.length;i+=10){ const part=todo.slice(i,i+10), ver=part.map(id=>CASES[id].updatedAt), keys={};
+        const kr=await keyRows(); if(!kr) break; let last=kr.last; const ops=[], delOps=[];
+        const put=(k,row)=>{ const n=(kr.map[k]&&kr.map[k][0])||(++last); ops.push(...rowWrites(n,row)); };
+        part.forEach(id=>{ const c=CASES[id], ks=sheetKeys(id,c); keys[id]=ks;
+          put(id,sheetRow(id,c));
+          ks.slice(1).forEach(k=>{ const sk=k.slice(id.length+1).replace('_','#'); put(k,carryRow(id,c,sk)); });
+          (c.syncedKeys||[]).filter(k=>!ks.includes(k)).forEach(k=>delOps.push({op:'del',sheet:SHEET,keyCol:KEYCOL,key:k})); });
+        const r=await pipe(ops); if(!r) break;
+        if(delOps.length) await pipe(delOps);
+        const up={}; part.forEach((id,j)=>{ up[id+'/syncedAt']=ver[j]; up[id+'/syncedKeys']=keys[id]; }); await fdb.ref(BASE+'/live').update(up); }
+    });
     // เก็บกวาด: ปิดและส่งเข้าชีตแล้ว เก่ากว่าเมื่อวาน → เอาออกจากตารางสด (ข้อมูลอยู่ในชีต)
     const lim=prevKey(skey(ymd(bkk()),'ดึก'),3);
     for(const id in CASES){ const c=CASES[id]; if(c&&c.status==='closed'&&c.syncedAt===c.updatedAt&&caseKey(c)<lim&&(c.closedKey||'')<lim) await fdb.ref(BASE+'/live/'+id).remove(); }
@@ -644,7 +675,7 @@ function computeSummary(rows,date){
   return {ok:true,date,groups,act:SACTS.map((a,ai)=>[a[0]].concat(A[ai]))}; }
 const MONTH_CACHE={};
 async function fetchMonth(ym,force){ if(MONTH_CACHE[ym]&&!force&&Date.now()-MONTH_CACHE[ym].at<120000) return MONTH_CACHE[ym].rows;
-  const r=await pipe([{op:'read',sheet:SHEET,keyCol:KEYCOL,dateCol:2,from:ym+'-01',to:ym+'-31',cols:RCOLS}]); if(!r) throw new Error('อ่านชีตไม่สำเร็จ');
+  const r=await pipe([{op:'read',sheet:SHEET,dateCol:2,from:ym+'-01',to:ym+'-31',cols:RCOLS}]); if(!r) throw new Error('อ่านชีตไม่สำเร็จ');
   MONTH_CACHE[ym]={rows:r[0].rows,at:Date.now()}; return r[0].rows; }
 
 /* =================== วันหยุด (มีผลต่อสรุป ในเวลา / นอกเวลาราชการ) =================== */
@@ -712,6 +743,7 @@ $('sTime').querySelectorAll('button').forEach(b=>b.onclick=()=>{ SM.time=b.datas
 $('sDate').onchange=()=>loadSummary(true);
 
 /* =================== เริ่ม =================== */
+document.querySelectorAll('input').forEach(i=>{ ['autocomplete','off','autocorrect','off','autocapitalize','off','spellcheck','false','data-lpignore','true','data-1p-ignore','true','data-bwignore','true','data-form-type','other'].reduce((a,v,j,arr)=>{ if(j%2===0) i.setAttribute(v,arr[j+1]); return a; },0); });
 updHome();
 if(!fdb){ $('cfgWarn').textContent='เชื่อมฐานข้อมูลไม่ได้ — ตรวจอินเทอร์เน็ต'; $('cfgWarn').classList.add('on'); }
 if(window.Gate){ Gate.protect({brand:'การเก็บข้อมูลใน ER',logo:'📋',subtitle:'บันทึกข้อมูลรายเวร · สรุปยอดผู้ป่วย',idleMinutes:20}); }
