@@ -177,7 +177,7 @@
 <script>
 /* =================== ตัวเลือก (ตรงกับ dropdown ใน Google Sheet) =================== */
 const SHIFTS=['ดึก','เช้า','บ่าย'];
-const CATS=[['acc','อุบัติเหตุทั่วไป'],['traffic','อุบัติเหตุจราจร'],['ill','เจ็บป่วย']];
+const CATS=[['acc','อุบัติเหตุทั่วไป'],['traffic','อุบัติเหตุจราจร'],['ill','เจ็บป่วย'],['svc','บริการทั่วไป']];
 const LEVELS=['R','E','U','L','N'];
 const SVC=['ทำแผล','พ่นยา','ฉีดยา','ให้สารน้ำ','เปลี่ยน NG','เปลี่ยน foley','เจาะท้อง','ตรวจต่อ','ชันสูตร','ตรวจสารเสพติด','ฝากศพ','อื่นๆ'];
 const VIA=['ALS','ILS','Refer in','Refer back','OPD','EMS fast pass'];
@@ -185,7 +185,7 @@ const OBS=[['','ไม่'],['obs','Observe'],['obs35','Observe > 3.5 ชม.']]
 const OUT=[['dc','จำหน่าย'],['admit','Admit']];
 const WARD=['อช','อญ','stroke unit','กุมาร 1','กุมาร 2','OR','LR','ICU 1','ICU 2','PP','ศม.1','ศม 2','ศม 3','ศม 4','ENT','พิเศษ ปู่1','พิเศษ ปู่2','พิเศษ ปู่3','พิเศษ ปู่4','นิล 1','นิล 2','พิเศษ ฟ้า5','พิเศษ ฟ้า6'];
 const DC=[['d/c','D/C'],['refer out','Refer out'],['ไม่รอตรวจ','ไม่รอตรวจ'],['ปฏิเสธการรักษา','ปฏิเสธการรักษา'],['Dead ER','Dead ER'],['Dead Pre Hos.','Dead Pre Hos.']];
-const FT=[['Sepsis','Sepsis'],['Stroke','Stroke'],['STEMI','STEMI'],['Truma','Trauma'],['Neuro','Neuro'],['Vascular','Vascular'],['Set OR','Set OR']];
+const FT=[['Sepsis','Sepsis'],['Stroke','Stroke'],['STEMI','STEMI'],['Trauma','Trauma'],['Neuro','Neuro'],['Vascular','Vascular'],['Set OR','Set OR']];
 const MED=['ASA(300) 1 tab','Plavix(25) 4 tabs','Plavix(25) 8 tabs','Isodril(5) 1 tab','Para(500) 1 tab','Para(250) 1 tab','Para Syr.'];
 const ERT=['ถูกต้อง','ไม่ถูกต้อง'];
 const LV_COLOR={R:'#dc2626',E:'#f97316',U:'#eab308',L:'#16a34a',N:'#64748b'};
@@ -268,11 +268,8 @@ function renderRecent(){ const a=lsGet('erdata_recent',[]).filter(x=>x.date===$(
   $('recentCard').style.display=a.length?'':'none';
   $('recent').innerHTML=a.map(x=>`<div class="it"><span class="lvb" style="background:${LV_COLOR[x.level]||'#64748b'}">${esc(x.level)}</span><span class="num">${esc(x.hn||'-')}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.dx)}</span><span class="st">${x.ok?('✓ ลำดับ '+esc(x.no)):'⏳ รอส่ง'}</span></div>`).join(''); }
 
-/* =================== สรุปภาพรวม (อ่านจากชีต "ยอดผู้ป่วย" + ตารางกิจกรรมของชีตรายวัน) =================== */
+/* =================== สรุปภาพรวม (Apps Script นับจากแท็บ "ข้อมูล") =================== */
 const SM={mode:'shift',shift:curShift(),data:null,date:''};
-// คอลัมน์ C..BA ของชีตยอดผู้ป่วย
-const GROUPS=[['ยอดรวม',0,[1,2,3,4,5],0],['อุบัติเหตุทั่วไป',6,[6,7,8,9,10],11],['อุบัติเหตุจราจร',12,[12,13,14,15,16],17],['อุบัติเหตุทั้งหมด',18,[18,19,20,21,22],23],
-  ['เจ็บป่วย',24,[24,25,26,27,28],29],['บริการทั่วไป',-1,[null,null,null,30,31],32],['Admit',33,[33,34,35,36,37],38],['จำหน่าย',39,[39,40,41,42,43],44],['สังเกตอาการ',45,[45,46,47,48,49],50]];
 function openSummary(){ if(!$('sDate').value) $('sDate').value=ymd(bkk()); go('sum'); paintSeg(); loadSummary(); }
 function paintSeg(){ $('sMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===SM.mode));
   $('sShift').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===SM.shift)); $('sShift').style.display=SM.mode==='shift'?'':'none'; }
@@ -282,20 +279,23 @@ async function loadSummary(force){ const d=$('sDate').value; if(!API){ $('sumBod
   try{ const j=await (await fetch(API+'?action=summary&date='+encodeURIComponent(d))).json(); if(!j.ok) throw new Error(j.error||'error'); SM.data=j; SM.date=d; renderSummary(); }
   catch(e){ $('sumBody').innerHTML='<div class="muted">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>'; } }
 function cell(v,cls){ return `<td class="n ${v?'':'z'} ${cls||''}">${v||0}</td>`; }
-function renderSummary(){ const j=SM.data; if(!j) return;
-  const row = SM.mode==='month' ? j.month : (SM.mode==='day' ? j.shifts['รวม'] : j.shifts[SM.shift]);
-  const k=(i)=>Number(row[i])||0;
-  let h=`<div class="kpis"><div class="kpi"><div class="v">${k(0)}</div><div class="k">ผู้ป่วยทั้งหมด</div></div><div class="kpi"><div class="v">${k(38)}</div><div class="k">Admit</div></div><div class="kpi"><div class="v">${k(44)}</div><div class="k">จำหน่าย</div></div><div class="kpi"><div class="v">${k(50)}</div><div class="k">สังเกตอาการ</div></div></div>`;
+function renderSummary(){ const j=SM.data; if(!j||!j.groups) return;
+  const bk = SM.mode==='month' ? 'month' : (SM.mode==='day' ? 'รวม' : SM.shift);
+  const rows=j.groups[bk]||[], tot=n=>{ const r=rows.find(x=>x[0]===n); return r?r[6]:0; };
+  let h=`<div class="kpis"><div class="kpi"><div class="v">${tot('ยอดรวม')}</div><div class="k">ผู้ป่วยทั้งหมด</div></div><div class="kpi"><div class="v">${tot('Admit')}</div><div class="k">Admit</div></div><div class="kpi"><div class="v">${tot('จำหน่าย')}</div><div class="k">จำหน่าย</div></div><div class="kpi"><div class="v">${tot('สังเกตอาการ')}</div><div class="k">สังเกตอาการ</div></div></div>`;
   h+=`<div class="sec">ยอดผู้ป่วย</div><div class="tscroll"><table class="t"><tr><th></th>${LEVELS.map(l=>`<th><span class="lvh" style="background:${LV_COLOR[l]}">${l}</span></th>`).join('')}<th>รวม</th></tr>`;
-  GROUPS.forEach(g=>{ h+=`<tr><td>${g[0]}</td>`+g[2].map(i=>i==null?'<td class="z">·</td>':cell(k(i))).join('')+cell(k(g[3]),'tot')+'</tr>'; });
+  rows.forEach(r=>{ h+=`<tr><td>${esc(r[0])}</td>`+[1,2,3,4,5].map(i=>cell(r[i])).join('')+cell(r[6],'tot')+'</tr>'; });
   h+='</table></div>';
-  // กิจกรรม / หัตถการ
-  h+='<div class="sec">กิจกรรม / หัตถการ</div><div class="tscroll"><table class="t">';
-  if(SM.mode==='month'){ h+='<tr><th>รายการ</th><th>ทั้งเดือน</th></tr>'+(j.actMonth||[]).map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[1],'tot')}</tr>`).join(''); }
-  else if(SM.mode==='day'){ h+='<tr><th>รายการ</th><th>ดึก</th><th>เช้า</th><th>บ่าย</th><th>รวม</th></tr>'+(j.act||[]).map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[1])}${cell(a[2])}${cell(a[3])}${cell(a[1]+a[2]+a[3],'tot')}</tr>`).join(''); }
-  else { const ci={'ดึก':1,'เช้า':2,'บ่าย':3}[SM.shift]; h+=`<tr><th>รายการ</th><th>เวร${SM.shift}</th></tr>`+(j.act||[]).map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[ci],'tot')}</tr>`).join(''); }
-  h+='</table></div>';
-  h+=`<div class="muted">ข้อมูลจาก ${esc(j.file||'')} · ${SM.mode==='month'?'ทั้งเดือน':(SM.mode==='day'?'วันที่ '+esc(j.date):'วันที่ '+esc(j.date)+' เวร'+SM.shift)}</div>`;
+  const ci={'ดึก':1,'เช้า':2,'บ่าย':3}[SM.shift];
+  const act=(j.act||[]).filter(a=> SM.mode==='month'?a[4]:(SM.mode==='day'?(a[1]+a[2]+a[3]):a[ci]));
+  h+='<div class="sec">กิจกรรม / หัตถการ</div>';
+  if(!act.length) h+='<div class="muted">ยังไม่มีรายการ</div>';
+  else { h+='<div class="tscroll"><table class="t">';
+    if(SM.mode==='month') h+='<tr><th>รายการ</th><th>ทั้งเดือน</th></tr>'+act.map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[4],'tot')}</tr>`).join('');
+    else if(SM.mode==='day') h+='<tr><th>รายการ</th><th>ดึก</th><th>เช้า</th><th>บ่าย</th><th>รวม</th></tr>'+act.map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[1])}${cell(a[2])}${cell(a[3])}${cell(a[1]+a[2]+a[3],'tot')}</tr>`).join('');
+    else h+=`<tr><th>รายการ</th><th>เวร${SM.shift}</th></tr>`+act.map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[ci],'tot')}</tr>`).join('');
+    h+='</table></div>'; }
+  h+=`<div class="muted">${SM.mode==='month'?'ทั้งเดือน '+esc(String(j.date).slice(0,7)):(SM.mode==='day'?'วันที่ '+esc(j.date):'วันที่ '+esc(j.date)+' เวร'+SM.shift)}</div>`;
   $('sumBody').innerHTML=h; }
 $('sMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{ SM.mode=b.dataset.m; paintSeg(); renderSummary(); });
 $('sShift').querySelectorAll('button').forEach(b=>b.onclick=()=>{ SM.shift=b.dataset.s; paintSeg(); renderSummary(); });
