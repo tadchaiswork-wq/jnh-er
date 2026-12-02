@@ -104,7 +104,8 @@
   .inp{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:18px;font-family:inherit;background:#fff;color:var(--ink);min-width:0}
   .inp:focus{outline:none;border-color:var(--brand)}
   .lbl{font-size:13px;color:var(--muted);margin-bottom:4px;display:block}
-  .row2{display:grid;grid-template-columns:1fr 120px;gap:10px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #meModal .row2{grid-template-columns:1fr 110px}
   /* summary */
   .seg{display:flex;background:#eef2f6;border-radius:12px;padding:4px;gap:4px}
   .seg button{flex:1;border:none;background:none;border-radius:9px;padding:10px 6px;font-size:15px;font-family:inherit;cursor:pointer;color:var(--muted);font-weight:600}
@@ -138,6 +139,25 @@
   .shlist button{display:flex;justify-content:space-between;align-items:center;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px 16px;font-size:17px;font-family:inherit;cursor:pointer;color:var(--ink)}
   .shlist button.on{border-color:var(--brand);background:#ecfeff}
   .shlist small{color:var(--muted);font-size:13px}
+  /* ปฏิทินวันหยุด */
+  .calm{max-width:460px;padding:0;overflow:hidden}
+  .calhd{background:linear-gradient(160deg,#e0f2fe,#fdf2f8);padding:16px 18px 10px;display:flex;align-items:center;gap:12px}
+  .calhd svg{width:74px;height:74px;flex:0 0 auto}
+  .calhd .mt{font-family:'Prompt';font-size:22px;font-weight:700;color:#0f172a;flex:1;text-align:center}
+  .calhd .nav{width:40px;height:40px;border-radius:50%;border:none;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.08);font-size:20px;cursor:pointer}
+  .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:12px 14px 6px}
+  .calgrid .dw{text-align:center;font-size:13px;font-weight:600;color:var(--muted);padding:2px 0}
+  .calgrid .dw.su{color:#e11d48}.calgrid .dw.sa{color:#2563eb}
+  .dd{aspect-ratio:1;border-radius:14px;border:1.5px solid #f1f5f9;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Inter';font-weight:700;font-size:16px;cursor:pointer;position:relative;color:var(--ink);padding:0}
+  .dd.we{background:#f8fafc;color:#94a3b8}
+  .dd.today{border-color:var(--brand)}
+  .dd.hol{background:#ffe4e6;border-color:#fda4af;color:#be123c}
+  .dd.hol::after{content:'';width:16px;height:16px;margin-top:2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='%23fb7185'%3E%3Ccircle cx='12' cy='6' r='4.2'/%3E%3Ccircle cx='18' cy='11' r='4.2'/%3E%3Ccircle cx='15.5' cy='18' r='4.2'/%3E%3Ccircle cx='8.5' cy='18' r='4.2'/%3E%3Ccircle cx='6' cy='11' r='4.2'/%3E%3C/g%3E%3Ccircle cx='12' cy='12.5' r='3.2' fill='%23fde047'/%3E%3C/svg%3E") center/contain no-repeat}
+  .dd.blank{visibility:hidden}
+  .calft{padding:8px 16px 16px;display:flex;flex-direction:column;gap:10px}
+  .calft .lg{display:flex;gap:14px;justify-content:center;font-size:13px;color:var(--muted)}
+  .calft .lg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}
+  .unl{display:flex;gap:8px}
   @media(max-width:520px){ .kpis{grid-template-columns:repeat(2,1fr)} .bar .ttl{font-size:16px} .fab{padding:14px 20px;font-size:17px}
     #s-entry .bar{flex-wrap:nowrap} #s-entry .bar .ttl{display:none} #s-entry .bar .ib{padding:0 10px;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis} #s-entry .bar .ib:first-child{flex:0 0 auto}
     .stats{flex-wrap:nowrap;overflow-x:auto} .st{flex:0 0 auto} }
@@ -147,7 +167,7 @@
 
 <!-- ===== หน้าแรกของโปรแกรม ===== -->
 <div class="screen on" id="s-home">
-  <div class="bar"><button class="ib" onclick="location.href='../portal/'">←</button><div class="ttl">การเก็บข้อมูลใน ER</div><button class="ib" onclick="openCfg()" title="ตั้งค่า">⚙️</button></div>
+  <div class="bar"><button class="ib" onclick="location.href='../portal/'">←</button><div class="ttl">การเก็บข้อมูลใน ER</div><button class="ib" onclick="openHol()">🗓️ วันหยุด</button><button class="ib" onclick="openCfg()" title="ตั้งค่า">⚙️</button></div>
   <div class="home">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="14" fill="#0e7490"/><rect x="18" y="14" width="28" height="36" rx="4" fill="#fff"/><rect x="25" y="10" width="14" height="8" rx="3" fill="#a5f3fc"/><path d="M23 27h18M23 34h18M23 41h11" stroke="#0e7490" stroke-width="3" stroke-linecap="round"/></svg>
     <h1>การเก็บข้อมูลใน ER</h1>
@@ -179,6 +199,7 @@
       <input class="inp num" type="date" id="sDate">
       <div class="seg" id="sMode"><button data-m="shift">รายเวร</button><button data-m="day">รายวัน</button><button data-m="month">ทั้งเดือน</button></div>
       <div class="seg" id="sShift"><button data-s="ดึก">ดึก</button><button data-s="เช้า">เช้า</button><button data-s="บ่าย">บ่าย</button></div>
+      <div class="seg" id="sTime"><button data-t="all">ทั้งหมด</button><button data-t="in">ในเวลา</button><button data-t="out">นอกเวลา</button></div>
     </div>
     <div id="sumBody"><div class="muted">กำลังโหลด…</div></div>
   </div>
@@ -212,6 +233,20 @@
   <div class="mbtn"><button class="danger" id="cmDel">ลบเคสนี้</button><button class="cancel" onclick="hide('caseModal')">ปิด</button></div>
 </div></div>
 
+<!-- ===== วันหยุด ===== -->
+<div class="ov hide" id="holModal" onclick="if(event.target===this)hide('holModal')"><div class="modal calm">
+  <div class="calhd">
+    <svg viewBox="0 0 80 80" aria-hidden="true"><rect x="10" y="16" width="60" height="54" rx="12" fill="#fff" stroke="#0e7490" stroke-width="3"/><rect x="10" y="16" width="60" height="16" rx="10" fill="#38bdf8"/><rect x="10" y="26" width="60" height="6" fill="#38bdf8"/><rect x="24" y="9" width="6" height="15" rx="3" fill="#0e7490"/><rect x="50" y="9" width="6" height="15" rx="3" fill="#0e7490"/><circle cx="31" cy="48" r="3.4" fill="#0f172a"/><circle cx="49" cy="48" r="3.4" fill="#0f172a"/><circle cx="32.2" cy="46.8" r="1.1" fill="#fff"/><circle cx="50.2" cy="46.8" r="1.1" fill="#fff"/><path d="M34 56q6 6 12 0" stroke="#0f172a" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="24" cy="55" r="4" fill="#fda4af" opacity=".7"/><circle cx="56" cy="55" r="4" fill="#fda4af" opacity=".7"/><path d="M68 8l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#facc15"/></svg>
+    <button class="nav" onclick="calNav(-1)">‹</button><div class="mt" id="calT"></div><button class="nav" onclick="calNav(1)">›</button>
+  </div>
+  <div class="calgrid" id="calG"></div>
+  <div class="calft">
+    <div class="lg"><span><i style="background:#ffe4e6;border:1px solid #fda4af"></i>วันหยุด</span><span><i style="background:#f8fafc;border:1px solid #e2e8f0"></i>เสาร์–อาทิตย์</span></div>
+    <div class="unl" id="calUnl"><input class="inp num" type="password" id="calPass" inputmode="numeric" placeholder="รหัส admin เพื่อแก้ไข"><button class="ib pri" onclick="calUnlock()">แก้ไข</button></div>
+    <button class="ib" onclick="hide('holModal')">ปิด</button>
+  </div>
+</div></div>
+
 <!-- ===== ตั้งค่า ===== -->
 <div class="ov hide" id="cfgModal"><div class="modal">
   <h3>⚙️ เชื่อม Google Sheet</h3>
@@ -225,13 +260,11 @@
 /* =================== ตัวเลือก (ตรงกับ dropdown ใน Google Sheet) =================== */
 const SHIFTS=['ดึก','เช้า','บ่าย'];
 const CATS=[['acc','อุบัติเหตุทั่วไป'],['traffic','อุบัติเหตุจราจร'],['ill','เจ็บป่วย'],['svc','บริการทั่วไป']];
-const CAT_SHORT={acc:'อุบัติเหตุ',traffic:'จราจร',ill:'เจ็บป่วย',svc:'บริการ'};
 const LEVELS=['R','E','U','L','N'];
 const SVC=['ทำแผล','พ่นยา','ฉีดยา','ให้สารน้ำ','เปลี่ยน NG','เปลี่ยน foley','เจาะท้อง','ตรวจต่อ','ชันสูตร','ตรวจสารเสพติด','ฝากศพ','อื่นๆ'];
 const VIA=['ALS','ILS','EMS fast pass','Refer in','Refer back','OPD'];
-const OBS=[['obs','Observe 2–3.5 ชม.'],['obs35','Observe > 3.5 ชม.']];
-const OBS_SHORT={obs:'Obs',obs35:'Obs > 3.5'};
-const OUT=[['d/c','D/C'],['admit','Admit'],['refer out','Refer out'],['ไม่รอตรวจ','ไม่รอตรวจ'],['ปฏิเสธการรักษา','ปฏิเสธการรักษา'],['Dead ER','Dead ER'],['Dead Pre Hos.','Dead Pre Hos.']];
+const OBS=[['obs','Observe'],['obs35','Observe > 3.5 ชม.']];
+const OUT=[['d/c','d/c'],['admit','Admit'],['refer out','refer out'],['ไม่รอตรวจ','ไม่รอตรวจ'],['ปฏิเสธการรักษา','ปฏิเสธการรักษา'],['Dead ER','Dead ER'],['Dead Pre Hos.','Dead Pre Hos.']];
 const WARD=['อช','อญ','stroke unit','กุมาร 1','กุมาร 2','OR','LR','ICU 1','ICU 2','PP','ศม.1','ศม 2','ศม 3','ศม 4','ENT','พิเศษ ปู่1','พิเศษ ปู่2','พิเศษ ปู่3','พิเศษ ปู่4','นิล 1','นิล 2','พิเศษ ฟ้า5','พิเศษ ฟ้า6'];
 const FT=['Sepsis','Stroke','STEMI','Trauma','Neuro','Vascular','Set OR'];
 const MED=['ASA(300) 1 tab','Plavix(25) 4 tabs','Plavix(25) 8 tabs','Isodril(5) 1 tab','Para(500) 1 tab','Para(250) 1 tab','Para Syr.'];
@@ -242,12 +275,12 @@ const FIELDS=[
   {k:'hn',t:'HN',type:'text',num:true,max:12},
   {k:'name',t:'ชื่อ',type:'name'},
   {k:'age',t:'อายุ',type:'text',num:true,max:3},
-  {k:'cat',t:'ประเภท',type:'chip',opts:CATS,req:true,show:v=>CAT_SHORT[v]||v},
+  {k:'cat',t:'ประเภท',type:'chip',opts:CATS,req:true,show:v=>(CATS.find(o=>o[0]===v)||[,v])[1]},
   {k:'level',t:'ระดับ',type:'level',req:true},
   {k:'dx',t:'Dx',type:'text',max:200},
-  {k:'svc',t:'หัตถการ',type:'chip',opts:SVC},
+  {k:'svc',t:'หัตถการ',type:'multi',opts:SVC},
   {k:'via',t:'การนำส่ง',type:'chip',opts:VIA},
-  {k:'obs',t:'สังเกตอาการ',type:'chip',opts:OBS,show:v=>OBS_SHORT[v]||v},
+  {k:'obs',t:'สังเกตอาการ',type:'chip',opts:OBS,show:v=>(OBS.find(o=>o[0]===v)||[,v])[1]},
   {k:'out',t:'จำหน่าย / Admit',type:'chip',opts:OUT,req:true,show:v=>(OUT.find(o=>o[0]===v)||[,v])[1]},
   {k:'ward',t:'หน่วยงาน',type:'chip',opts:WARD,when:c=>c.out==='admit',req:true},
   {k:'ft',t:'Fast track',type:'chip',opts:FT},
@@ -278,13 +311,15 @@ function keyLabel(k){ const {date,shift}=keyParts(k); const today=ymd(bkk()); co
   const dl= date===today?'วันนี้':(date===ymd(y)?'เมื่อวาน':(+date.slice(8))+'/'+(+date.slice(5,7))); return dl+' · '+shift; }
 
 /* =================== Firebase =================== */
-let API=lsGet('erdata_url','')||'', ADMIN_PASS='1234', fdb=null, CASES={}, TOMB={}, STAFF=[], loaded=false;
+let API=lsGet('erdata_url','')||'', ADMIN_PASS='1234', fdb=null, CASES={}, TOMB={}, STAFF=[], loaded=false, HOL={}, HOLSYNC=null;
 const TS=()=>firebase.database.ServerValue.TIMESTAMP;
 try{ if(window.FIREBASE_CONFIG&&typeof firebase!=='undefined'){ const app=firebase.apps.length?firebase.app():firebase.initializeApp(window.FIREBASE_CONFIG); fdb=firebase.database(app);
   fdb.ref('portal/erdataUrl').on('value',s=>{ const v=s.val(); if(v){ API=v; lsSet('erdata_url',v); } updHome(); });
   fdb.ref('portal/settings/adminPass').on('value',s=>{ if(s.val()) ADMIN_PASS=String(s.val()); });
   fdb.ref(BASE+'/live').on('value',s=>{ const prev=CASES; CASES=s.val()||{}; loaded=true; markFlash(prev); renderGrid(); refreshSheet(); updHome(); schedSync(); });
   fdb.ref(BASE+'/tomb').on('value',s=>{ TOMB=s.val()||{}; schedSync(); });
+  fdb.ref(BASE+'/holidays').on('value',s=>{ HOL=s.val()||{}; if(!$('holModal').classList.contains('hide')) renderCal(); schedSync(); });
+  fdb.ref(BASE+'/holSync').on('value',s=>{ HOLSYNC=s.val()||''; schedSync(); });
   fdb.ref('roster/staff').once('value').then(s=>{ const v=s.val()||{}; STAFF=Object.values(v).filter(x=>x&&x.name).sort((a,b)=>(a.order||0)-(b.order||0)).map(x=>String(x.name).trim()); }).catch(()=>{});
 } }catch(e){ console.warn(e); }
 
@@ -314,7 +349,9 @@ function rowsFor(k){ const out=[]; for(const id in CASES){ const c=CASES[id]; if
   return out.sort((a,b)=> (b[2]-a[2]) || ((a[1].createdAt||0)-(b[1].createdAt||0))); }
 function fieldOn(f,c){ return !f.when||f.when(c); }
 function missing(c){ const m=[]; if(!c.hn&&!c.name) m.push('hn'); FIELDS.forEach(f=>{ if(f.req&&fieldOn(f,c)&&!c[f.k]) m.push(f.k); }); return m; }
-function dispVal(f,c){ const v=c[f.k]; if(f.k==='name') return (c.name||'')+(c.sur?' '+c.sur+'.':''); if(!v) return ''; return f.show?f.show(v):v; }
+function ini(s){ s=String(s||'').trim(); const m=s.match(/[ก-ฮA-Za-z]/); return m?m[0]:s.charAt(0); }
+function shortName(c){ return ((c.name||'')+(c.sur?' '+ini(c.sur)+'.':'')).trim(); }
+function dispVal(f,c){ const v=c[f.k]; if(f.k==='name') return shortName(c); if(!v) return ''; return f.show?f.show(v):v; }
 
 let FLASH={};
 function markFlash(prev){ const me=getMe(); for(const id in CASES){ const c=CASES[id], p=prev[id]; if(p&&c&&p.updatedAt!==c.updatedAt&&c.updatedBy&&c.updatedBy!==me) FLASH[id]=Date.now(); } }
@@ -366,7 +403,7 @@ function newCase(){ needMe(()=>{ const {date,shift}=keyParts(VIEW); const me=get
 function closeCase(id){ const c=CASES[id]; const m=missing(c); if(m.length){ openSheet(id,m[0]); toast('ยังขาดข้อมูลที่จำเป็น'); return; }
   patch(id,{status:'closed',closedAt:TS(),closedBy:getMe(),closedKey:VIEW}); toast('ปิดเคสแล้ว ✓'); }
 function caseMenu(id){ const c=CASES[id]; const t=v=>v?new Date(v).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'-';
-  $('cmT').textContent=(c.hn?'HN '+c.hn:'ไม่มี HN')+(c.name?' · '+c.name:'');
+  $('cmT').textContent=(c.hn?'HN '+c.hn:'ไม่มี HN')+(c.name?' · '+shortName(c):'');
   $('cmInfo').innerHTML=`มาเวร: ${esc(keyLabel(caseKey(c)))}<br>บันทึกโดย: ${esc(c.by||'-')} · ${t(c.createdAt)}<br>แก้ล่าสุด: ${esc(c.updatedBy||'-')} · ${t(c.updatedAt)}`+(c.status==='closed'?`<br>ปิดเคส: ${esc(c.closedBy||'-')} · ${t(c.closedAt)}`:'');
   $('cmDel').onclick=()=>{ if(!confirm('ลบเคสนี้? (ลบออกจาก Google Sheet ด้วย)')) return; if(c.syncedAt) fdb.ref(BASE+'/tomb/'+id).set(true); fdb.ref(BASE+'/live/'+id).remove(); hide('caseModal'); toast('ลบแล้ว'); };
   show('caseModal'); }
@@ -380,7 +417,7 @@ function stepField(d){ commitText(); const fs=edFields(); const i=fs.findIndex(f
   if(n<0) return; if(n>=fs.length){ closeSheet(); return; } ED.k=fs[n].k; drawSheet(true); }
 function refreshSheet(){ if(!ED.id) return; if(!CASES[ED.id]){ closeSheet(); return; } drawSheet(false); }
 function drawSheet(full){ const c=CASES[ED.id]||{}; const f=FIELDS.find(x=>x.k===ED.k); const fs=edFields();
-  $('shF').textContent=f.t; $('shWho').textContent=(c.hn?'HN '+c.hn:'')+(c.name?' '+c.name:'');
+  $('shF').textContent=f.t; $('shWho').textContent=(c.hn?'HN '+c.hn:'')+(c.name?' '+shortName(c):'');
   $('shSteps').innerHTML=fs.map(x=>`<span class="${x.k===ED.k?'on':(dispVal(x,c)?'ok':'')}" data-k="${x.k}">${x.t}</span>`).join('');
   $('shSteps').querySelectorAll('span').forEach(s=>s.onclick=()=>{ commitText(); ED.k=s.dataset.k; drawSheet(true); });
   const last=fs[fs.length-1].k===ED.k; $('shNext').textContent=last?'เสร็จ':'ถัดไป ›';
@@ -388,8 +425,10 @@ function drawSheet(full){ const c=CASES[ED.id]||{}; const f=FIELDS.find(x=>x.k==
   if(isText&&!full) return;   // ไม่ทับช่องที่กำลังพิมพ์
   let h='';
   if(f.type==='text') h=`<input class="inp ${f.num?'num':''}" id="edI" maxlength="${f.max||100}" ${f.num?'inputmode="numeric"':''} value="${esc(c[f.k]||'')}">`;
-  else if(f.type==='name') h=`<div class="row2"><div><span class="lbl">ชื่อ</span><input class="inp" id="edI" maxlength="40" value="${esc(c.name||'')}"></div><div><span class="lbl">นามสกุล (ตัวแรก)</span><input class="inp" id="edI2" maxlength="1" value="${esc(c.sur||'')}"></div></div>`;
+  else if(f.type==='name') h=`<div class="row2"><div><span class="lbl">ชื่อ</span><input class="inp" id="edI" maxlength="40" value="${esc(c.name||'')}"></div><div><span class="lbl">นามสกุล</span><input class="inp" id="edI2" maxlength="40" value="${esc(c.sur||'')}"></div></div>`;
   else if(f.type==='note') h=`<div class="chips" style="margin-bottom:10px"><button class="chip" id="edRev">revisit</button></div><input class="inp" id="edI" maxlength="${f.max}" value="${esc(c.note||'')}">`;
+  else if(f.type==='multi'){ const sel=multiVals(c[f.k]);
+    h='<div class="chips">'+f.opts.map(o=>`<button class="chip ${sel.includes(o)?'on':''}" data-m="${esc(o)}">${esc(o)}</button>`).join('')+'</div><div class="lbl" style="margin-top:10px">เลือกได้หลายอย่าง</div>'; }
   else { const opts=f.type==='level'?LEVELS.map(l=>[l,l]):f.opts.map(o=>Array.isArray(o)?o:[o,o]);
     h=`<div class="chips ${f.type==='level'?'lv':''}">`+opts.map(o=>`<button class="chip ${c[f.k]===o[0]?'on':''}" data-v="${esc(o[0])}">${esc(o[1])}</button>`).join('')+'</div>'; }
   $('shBody').innerHTML=h;
@@ -398,18 +437,21 @@ function drawSheet(full){ const c=CASES[ED.id]||{}; const f=FIELDS.find(x=>x.k==
     const p={}; p[f.k]=v; if(f.k==='out'&&v!=='admit') p.ward=''; patch(ED.id,p);
     const cc=Object.assign({},CASES[ED.id],p); const nf=FIELDS.filter(x=>fieldOn(x,cc)); const i=nf.findIndex(x=>x.k===f.k);
     setTimeout(()=>{ if(ED.id&&ED.k===f.k){ if(i+1<nf.length){ ED.k=nf[i+1].k; drawSheet(true); } else closeSheet(); } },160); });
+  $('shBody').querySelectorAll('.chip[data-m]').forEach(b=>b.onclick=()=>{ const v=b.dataset.m; let sel=multiVals((CASES[ED.id]||{})[f.k]);
+    sel=sel.includes(v)?sel.filter(x=>x!==v):sel.concat(v); const p={}; p[f.k]=f.opts.filter(o=>sel.includes(o)).join(', '); b.classList.toggle('on'); patch(ED.id,p); });
   const I=$('edI'); if(I){ I.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); stepField(1); } }; setTimeout(()=>{ I.focus(); },30); }
   const I2=$('edI2'); if(I2) I2.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); stepField(1); } };
   const R=$('edRev'); if(R) R.onclick=()=>{ const n=$('edI'); if(!/revisit/i.test(n.value)) n.value=(n.value?n.value+' ':'')+'revisit'; commitText(); };
 }
+function multiVals(v){ return String(v||'').split(',').map(x=>x.trim()).filter(Boolean); }
 function commitText(){ if(!ED.id) return; const f=FIELDS.find(x=>x.k===ED.k); const c=CASES[ED.id]; if(!f||!c) return;
   const I=$('edI'); if(!I||!['text','name','note'].includes(f.type)) return;
   const p={}; let v=I.value.trim(); if(f.num) v=v.replace(/[^\d]/g,''); if((c[f.k]||'')!==v) p[f.k]=v;
-  if(f.type==='name'){ const s=($('edI2').value||'').trim().slice(0,1); if((c.sur||'')!==s) p.sur=s; }
+  if(f.type==='name'){ const s=($('edI2').value||'').trim().slice(0,40); if((c.sur||'')!==s) p.sur=s; }
   if(Object.keys(p).length) patch(ED.id,p); }
 
 /* =================== ส่งเข้า Google Sheet (เคสที่ปิดแล้ว) =================== */
-function toRec(id,c){ const out=c.out||''; return {qid:id,date:c.date,shift:c.shift,hn:c.hn||'',name:((c.name||'')+(c.sur?' '+c.sur+'.':'')).trim(),age:c.age||'',
+function toRec(id,c){ const out=c.out||''; return {qid:id,date:c.date,shift:c.shift,hn:c.hn||'',name:shortName(c),age:c.age||'',
   cat:c.cat,level:c.level,svc:c.svc||'',dx:c.dx||'',via:c.via||'',obs:c.obs==='obs',obs35:c.obs==='obs35',admit:out==='admit',ward:out==='admit'?(c.ward||''):'',
   dc:out==='admit'?'':out,ft:c.ft||'',med:c.med||'',ert:c.ert||'',note:c.note||'',by:c.by||'',createdAt:c.createdAt||0,closedAt:c.closedAt||0,closedBy:c.closedBy||''}; }
 async function post(body){ try{ const r=await fetch(API,{method:'POST',body:JSON.stringify(body)}); return await r.json(); }catch(e){ return null; } }
@@ -417,6 +459,8 @@ let syncing=false, syncT=null;
 function schedSync(){ clearTimeout(syncT); syncT=setTimeout(syncAll,2500); }
 async function syncAll(){ if(syncing||!API||!fdb||!loaded) return; syncing=true;
   try{
+    const hk=Object.keys(HOL).filter(k=>HOL[k]).sort(); const hs=hk.join(',')||'none';
+    if(HOLSYNC!==null&&HOLSYNC!==hs){ const r=await post({action:'hol',dates:hk}); if(r&&r.ok) await fdb.ref(BASE+'/holSync').set(hs); }
     for(const id in TOMB){ const r=await post({action:'del',qid:id}); if(r&&r.ok) await fdb.ref(BASE+'/tomb/'+id).remove(); }
     for(const id in CASES){ const c=CASES[id]; if(!c||c.status!=='closed'||!c.updatedAt||c.syncedAt===c.updatedAt) continue;
       const ver=c.updatedAt; const r=await post({action:'add',rec:toRec(id,c)});
@@ -430,6 +474,23 @@ window.addEventListener('online',syncAll);
 function unsynced(){ return Object.values(CASES).filter(c=>c&&c.status==='closed'&&c.syncedAt!==c.updatedAt).length; }
 function updHome(){ $('cfgWarn').classList.toggle('on',!API); const n=unsynced(); $('pendN').textContent=n; $('pendBar').classList.toggle('on',n>0); }
 
+/* =================== วันหยุด (มีผลต่อสรุป ในเวลา / นอกเวลาราชการ) =================== */
+const TH_M=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+let CAL={y:0,m:0,edit:false};
+function isInHours(date,shift){ if(shift!=='เช้า'||HOL[date]) return false; const wd=new Date(date+'T12:00:00').getDay(); return wd>=1&&wd<=5; }
+function openHol(){ const t=bkk(); CAL.y=t.getFullYear(); CAL.m=t.getMonth(); $('calPass').value=''; $('calUnl').style.display=CAL.edit?'none':''; renderCal(); show('holModal'); }
+function calNav(d){ CAL.m+=d; if(CAL.m<0){ CAL.m=11; CAL.y--; } if(CAL.m>11){ CAL.m=0; CAL.y++; } renderCal(); }
+function calUnlock(){ if($('calPass').value.trim()!==ADMIN_PASS){ toast('รหัสไม่ถูกต้อง'); return; } CAL.edit=true; $('calUnl').style.display='none'; toast('แตะวันที่เพื่อตั้ง/ยกเลิกวันหยุด'); }
+function renderCal(){ const {y,m}=CAL; $('calT').textContent=TH_M[m]+' '+(y+543);
+  const first=new Date(y,m,1).getDay(), nd=new Date(y,m+1,0).getDate(), today=ymd(bkk());
+  let h=['อา','จ','อ','พ','พฤ','ศ','ส'].map((d,i)=>`<div class="dw ${i===0?'su':(i===6?'sa':'')}">${d}</div>`).join('');
+  for(let i=0;i<first;i++) h+='<div class="dd blank"></div>';
+  for(let d=1;d<=nd;d++){ const k=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'), wd=(first+d-1)%7;
+    h+=`<button class="dd ${wd===0||wd===6?'we':''} ${HOL[k]?'hol':''} ${k===today?'today':''}" data-k="${k}">${d}</button>`; }
+  $('calG').innerHTML=h;
+  $('calG').querySelectorAll('.dd[data-k]').forEach(b=>b.onclick=()=>{ if(!CAL.edit){ toast('ใส่รหัส admin ก่อนแก้ไข'); $('calPass').focus(); return; }
+    const k=b.dataset.k; if(fdb) fdb.ref(BASE+'/holidays/'+k).set(HOL[k]?null:true); }); }
+
 /* =================== ตั้งค่า URL =================== */
 function openCfg(){ $('cfgPass').value=''; $('cfgUrl').value=API; show('cfgModal'); }
 function saveCfg(){ const p=$('cfgPass').value.trim(), u=$('cfgUrl').value.trim();
@@ -440,10 +501,11 @@ function saveCfg(){ const p=$('cfgPass').value.trim(), u=$('cfgUrl').value.trim(
   fetch(u+'?action=ping').then(r=>r.json()).then(j=>{ toast(j.ok?'เชื่อม Google Sheet ได้ ✓':'เชื่อมไม่สำเร็จ'); if(j.ok) syncAll(); }).catch(()=>toast('เชื่อมไม่สำเร็จ — ตรวจสิทธิ์ "Anyone"')); }
 
 /* =================== สรุปภาพรวม (Apps Script นับจากแท็บ "ข้อมูล" — เฉพาะเคสที่ปิดแล้ว) =================== */
-const SM={mode:'shift',shift:curShift(),data:null,date:''};
+const SM={mode:'shift',shift:curShift(),time:'all',data:null,date:''};
 function openSummary(){ if(!$('sDate').value) $('sDate').value=ymd(bkk()); go('sum'); paintSeg(); loadSummary(); }
 function paintSeg(){ $('sMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===SM.mode));
-  $('sShift').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===SM.shift)); $('sShift').style.display=SM.mode==='shift'?'':'none'; }
+  $('sShift').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.s===SM.shift)); $('sShift').style.display=SM.mode==='shift'?'':'none';
+  $('sTime').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===SM.time)); $('sTime').style.display=SM.mode==='shift'?'none':''; }
 async function loadSummary(force){ const d=$('sDate').value; if(!API){ $('sumBody').innerHTML='<div class="muted">ยังไม่ได้เชื่อม Google Sheet</div>'; return; }
   if(SM.data&&SM.date===d&&!force){ renderSummary(); return; }
   $('sumBody').innerHTML='<div class="muted">กำลังโหลดจาก Google Sheet…</div>';
@@ -451,25 +513,29 @@ async function loadSummary(force){ const d=$('sDate').value; if(!API){ $('sumBod
   catch(e){ $('sumBody').innerHTML='<div class="muted">โหลดไม่สำเร็จ: '+esc(e.message||e)+'</div>'; } }
 function cell(v,cls){ return `<td class="n ${v?'':'z'} ${cls||''}">${v||0}</td>`; }
 function renderSummary(){ const j=SM.data; if(!j||!j.groups) return;
-  const bk = SM.mode==='month' ? 'month' : (SM.mode==='day' ? 'รวม' : SM.shift);
+  const tt = SM.mode==='shift'||SM.time==='all' ? '' : '|'+SM.time;
+  const bk = SM.mode==='month' ? 'month'+tt : (SM.mode==='day' ? 'รวม'+tt : SM.shift);
   const rows=j.groups[bk]||[], tot=n=>{ const r=rows.find(x=>x[0]===n); return r?r[6]:0; };
   let h=`<div class="kpis"><div class="kpi"><div class="v">${tot('ยอดรวม')}</div><div class="k">ผู้ป่วยทั้งหมด</div></div><div class="kpi"><div class="v">${tot('Admit')}</div><div class="k">Admit</div></div><div class="kpi"><div class="v">${tot('จำหน่าย')}</div><div class="k">จำหน่าย</div></div><div class="kpi"><div class="v">${tot('สังเกตอาการ')}</div><div class="k">สังเกตอาการ</div></div></div>`;
   h+=`<div class="sec">ยอดผู้ป่วย</div><div class="tscroll"><table class="t"><tr><th></th>${LEVELS.map(l=>`<th><span class="lvh" style="background:${LV_COLOR[l]}">${l}</span></th>`).join('')}<th>รวม</th></tr>`;
   rows.forEach(r=>{ h+=`<tr><td>${esc(r[0])}</td>`+[1,2,3,4,5].map(i=>cell(r[i])).join('')+cell(r[6],'tot')+'</tr>'; });
   h+='</table></div>';
   const ci={'ดึก':1,'เช้า':2,'บ่าย':3}[SM.shift];
-  const act=(j.act||[]).filter(a=> SM.mode==='month'?a[4]:(SM.mode==='day'?(a[1]+a[2]+a[3]):a[ci]));
+  const ti=SM.mode==='day'?{in:5,out:6}[SM.time]:(SM.mode==='month'?{all:4,in:7,out:8}[SM.time]:ci);
+  const one=SM.mode==='shift'||SM.mode==='month'||SM.time!=='all';
+  const act=(j.act||[]).filter(a=> one?a[ti]:(a[1]+a[2]+a[3]));
   h+='<div class="sec">กิจกรรม / หัตถการ</div>';
   if(!act.length) h+='<div class="muted">ยังไม่มีรายการ</div>';
   else { h+='<div class="tscroll"><table class="t">';
-    if(SM.mode==='month') h+='<tr><th>รายการ</th><th>ทั้งเดือน</th></tr>'+act.map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[4],'tot')}</tr>`).join('');
-    else if(SM.mode==='day') h+='<tr><th>รายการ</th><th>ดึก</th><th>เช้า</th><th>บ่าย</th><th>รวม</th></tr>'+act.map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[1])}${cell(a[2])}${cell(a[3])}${cell(a[1]+a[2]+a[3],'tot')}</tr>`).join('');
-    else h+=`<tr><th>รายการ</th><th>เวร${SM.shift}</th></tr>`+act.map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[ci],'tot')}</tr>`).join('');
+    if(one) h+=`<tr><th>รายการ</th><th>${SM.mode==='shift'?'เวร'+SM.shift:(SM.mode==='month'?'ทั้งเดือน':'ทั้งวัน')}${SM.mode!=='shift'&&SM.time!=='all'?' · '+(SM.time==='in'?'ในเวลา':'นอกเวลา'):''}</th></tr>`+act.map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[ti],'tot')}</tr>`).join('');
+    else h+='<tr><th>รายการ</th><th>ดึก</th><th>เช้า</th><th>บ่าย</th><th>รวม</th></tr>'+act.map(a=>`<tr><td>${esc(a[0])}</td>${cell(a[1])}${cell(a[2])}${cell(a[3])}${cell(a[1]+a[2]+a[3],'tot')}</tr>`).join('');
     h+='</table></div>'; }
-  h+=`<div class="muted">นับเฉพาะเคสที่ปิดแล้ว · ${SM.mode==='month'?'ทั้งเดือน '+esc(String(j.date).slice(0,7)):(SM.mode==='day'?'วันที่ '+esc(j.date):'วันที่ '+esc(j.date)+' เวร'+SM.shift)}</div>`;
+  const tl=SM.mode==='shift'?(isInHours(j.date,SM.shift)?' (ในเวลา)':' (นอกเวลา)'):(SM.time==='all'?'':' · '+(SM.time==='in'?'ในเวลา':'นอกเวลา'));
+  h+=`<div class="muted">นับเฉพาะเคสที่ปิดแล้ว · ${SM.mode==='month'?'ทั้งเดือน '+esc(String(j.date).slice(0,7)):(SM.mode==='day'?'วันที่ '+esc(j.date):'วันที่ '+esc(j.date)+' เวร'+SM.shift)}${tl}</div>`;
   $('sumBody').innerHTML=h; }
 $('sMode').querySelectorAll('button').forEach(b=>b.onclick=()=>{ SM.mode=b.dataset.m; paintSeg(); renderSummary(); });
 $('sShift').querySelectorAll('button').forEach(b=>b.onclick=()=>{ SM.shift=b.dataset.s; paintSeg(); renderSummary(); });
+$('sTime').querySelectorAll('button').forEach(b=>b.onclick=()=>{ SM.time=b.dataset.t; paintSeg(); renderSummary(); });
 $('sDate').onchange=()=>loadSummary(true);
 
 /* =================== เริ่ม =================== */
