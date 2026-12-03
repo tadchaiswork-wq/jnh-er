@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <script src="../time-sync.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>การเก็บข้อมูลใน ER — JNH</title>
+<title>ฝก.7 ER — JNH</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="theme-color" content="#0e7490" />
@@ -185,10 +185,10 @@
 
 <!-- ===== หน้าแรกของโปรแกรม ===== -->
 <div class="screen on" id="s-home">
-  <div class="bar"><button class="ib" onclick="location.href='../portal/'">←</button><div class="ttl">การเก็บข้อมูลใน ER</div><button class="ib" onclick="openHol()">🗓️ วันหยุด</button><button class="ib" onclick="openCfg()" title="ตั้งค่า">⚙️</button></div>
+  <div class="bar"><button class="ib" onclick="location.href='../portal/'">←</button><div class="ttl">ฝก.7 ER</div><button class="ib" onclick="openHol()">🗓️ วันหยุด</button><button class="ib" onclick="openCfg()" title="ตั้งค่า">⚙️</button></div>
   <div class="home">
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="14" fill="#0e7490"/><rect x="18" y="14" width="28" height="36" rx="4" fill="#fff"/><rect x="25" y="10" width="14" height="8" rx="3" fill="#a5f3fc"/><path d="M23 27h18M23 34h18M23 41h11" stroke="#0e7490" stroke-width="3" stroke-linecap="round"/></svg>
-    <h1>การเก็บข้อมูลใน ER</h1>
+    <h1>ฝก.7 ER</h1>
     <div class="note warn" id="cfgWarn">ยังไม่ได้เชื่อม Google Sheet — กด ⚙️ มุมขวาบน</div>
     <div class="note pend" id="pendBar">⏳ ปิดเคสแล้วแต่ยังไม่ส่งเข้า Google Sheet <b class="num" id="pendN">0</b> เคส</div>
     <button class="big" onclick="openEntry()"><span class="ic" style="background:#ecfeff">📝</span><span class="t">บันทึกข้อมูลรายเวร</span></button>
@@ -763,7 +763,7 @@ $('sDate').onchange=()=>loadSummary(true);
 document.querySelectorAll('input').forEach(i=>{ ['autocomplete','off','autocorrect','off','autocapitalize','off','spellcheck','false','data-lpignore','true','data-1p-ignore','true','data-bwignore','true','data-form-type','other'].reduce((a,v,j,arr)=>{ if(j%2===0) i.setAttribute(v,arr[j+1]); return a; },0); });
 updHome();
 if(!fdb){ $('cfgWarn').textContent='เชื่อมฐานข้อมูลไม่ได้ — ตรวจอินเทอร์เน็ต'; $('cfgWarn').classList.add('on'); }
-if(window.Gate){ Gate.protect({brand:'การเก็บข้อมูลใน ER',logo:'📋',subtitle:'บันทึกข้อมูลรายเวร · สรุปยอดผู้ป่วย',idleMinutes:20}); }
+if(window.Gate){ Gate.protect({brand:'ฝก.7 ER',logo:'📋',subtitle:'บันทึกข้อมูลรายเวร · สรุปยอดผู้ป่วย',idleMinutes:20}); }
 </script>
 </body>
 </html>
