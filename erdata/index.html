@@ -13,7 +13,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="../firebase-config.js"></script>
-<script src="../gate.js"></script>
 <style>
   :root{--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;--bg:#f8fafc;--brand:#0e7490;--brand-d:#155e75;--carry:#f59e0b;
     --R:#dc2626;--E:#f97316;--U:#eab308;--L:#16a34a;--N:#64748b;--shadow:0 1px 2px rgba(15,23,42,.06),0 6px 18px rgba(15,23,42,.06)}
@@ -785,7 +784,6 @@ $('cnav').querySelectorAll('button').forEach(b=>{ b.onmousedown=e=>e.preventDefa
 document.querySelectorAll('input').forEach(i=>{ ['autocomplete','off','autocorrect','off','autocapitalize','off','spellcheck','false','data-lpignore','true','data-1p-ignore','true','data-bwignore','true','data-form-type','other'].reduce((a,v,j,arr)=>{ if(j%2===0) i.setAttribute(v,arr[j+1]); return a; },0); });
 updHome();
 if(!fdb){ $('cfgWarn').textContent='เชื่อมฐานข้อมูลไม่ได้ — ตรวจอินเทอร์เน็ต'; $('cfgWarn').classList.add('on'); }
-if(window.Gate){ Gate.protect({brand:'ฝก.7 ER',logo:'📋',subtitle:'บันทึกข้อมูลรายเวร · สรุปยอดผู้ป่วย',idleMinutes:20}); }
 </script>
 </body>
 </html>
