@@ -235,7 +235,7 @@
 </div></div>
 
 <!-- ===== ผู้บันทึก ===== -->
-<div class="ov hide" id="meModal"><div class="modal">
+<div class="ov hide" id="meModal" onclick="if(event.target===this&&getMe())hide('meModal')"><div class="modal">
   <h3>ใครกำลังบันทึก?</h3>
   <div class="chips" id="meChips"></div>
   <span class="lbl" style="margin-top:14px">หรือพิมพ์ชื่อ</span>
@@ -347,7 +347,8 @@ try{ if(window.FIREBASE_CONFIG&&typeof firebase!=='undefined'){ const app=fireba
 
 /* =================== ผู้บันทึก (ถามใหม่ทุกเวร) =================== */
 let pendingAfterMe=null;
-function getMe(){ const m=lsGet('erdata_me',null); return m&&m.k===nowKey()&&m.name?m.name:''; }
+/* จำผู้บันทึกไว้ในเครื่องนี้ (ไม่หมดอายุตามเวร) — เปลี่ยนได้ที่ปุ่ม 👤 */
+function getMe(){ const m=lsGet('erdata_me',null); return m&&m.name?m.name:''; }
 function openMe(after){ pendingAfterMe=after||null; const cur=getMe(), last=(lsGet('erdata_me',null)||{}).name||'';
   const names=[...new Set([last,...STAFF].filter(Boolean))];
   $('meChips').innerHTML=names.map(n=>`<button class="chip ${n===cur?'on':''}" data-n="${esc(n)}">${esc(n)}</button>`).join('')||'<span class="lbl">พิมพ์ชื่อด้านล่าง</span>';
