@@ -159,6 +159,8 @@ button{font-family:inherit;cursor:pointer}
 .tg{display:flex;flex-wrap:wrap;gap:8px}
 .tg .btn{font-size:14px;min-height:40px}
 .tg .btn.on{background:#e0f2fe;border-color:#7dd3fc;color:#075985}
+.tg .btn.big{font-size:18px;min-height:58px;min-width:112px}
+.tg .btn.big.on{background:#dcfce7;border-color:#22c55e;color:#14532d}
 .stepper{display:flex;align-items:center;gap:6px}
 .stepper b{font:700 24px Inter;min-width:70px;text-align:center;font-variant-numeric:tabular-nums}
 .stepper button{width:46px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--tint);font:700 20px Inter}
@@ -241,6 +243,14 @@ select,input[type=text],input[type=number],textarea{font-family:inherit;font-siz
       </div>
 
       <div class="card">
+        <h3>ผู้เล่นขอค่าไหน → แสดงค่านั้นบนจอ <span class="r">ไม่ได้ขอ = กรอบว่าง</span></h3>
+        <div class="tg" id="cShow"></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" id="cShowAll">แสดงทั้งหมด</button><button class="btn sm" id="cShowNone">ซ่อนทั้งหมด</button></div>
+        <div class="lbl" style="margin-top:12px">ตั้งค่าจอ</div>
+        <div class="tg" id="cShow2" style="margin-top:6px"></div>
+        <div class="row" style="margin-top:10px"><span class="lbl">ความดังเสียง</span><input type="range" id="cVol" min="0" max="1" step="0.05" style="flex:1;accent-color:#0e7490"></div>
+      </div>
+      <div class="card">
         <h3>เครื่อง Defib / Pacer <span class="r" id="cDevSt"></span></h3>
         <div class="row" style="margin-bottom:10px">
           <div class="seg" id="cMode"><button data-v="monitor">Monitor</button><button data-v="pacer">Pacer</button><button data-v="defib">Manual Defib</button></div>
@@ -291,11 +301,6 @@ select,input[type=text],input[type=number],textarea{font-family:inherit;font-siz
         </div>
       </div>
 
-      <div class="card">
-        <h3>เปิด / ปิด ส่วนแสดงผล</h3>
-        <div class="tg" id="cShow"></div>
-        <div class="row" style="margin-top:10px"><span class="lbl">ความดังเสียง</span><input type="range" id="cVol" min="0" max="1" step="0.05" style="flex:1;accent-color:#0e7490"></div>
-      </div>
     </div>
 
     <!-- RIGHT -->
@@ -351,7 +356,7 @@ select,input[type=text],input[type=number],textarea{font-family:inherit;font-siz
      rooms/<code>/log  = รายการเหตุการณ์
      scenarios/<id>    = โจทย์ที่บันทึก
    ====================================================================== */
-const BUILD = '2026-12-26a';
+const BUILD = '2026-12-26b';
 const $ = (id) => document.getElementById(id);
 const now = () => Date.now() / 1000;           // time-sync.js ทำให้เป็นเวลากลาง
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -389,7 +394,7 @@ const NOPERF = new Set(['vf', 'tdp', 'asys']);
 
 const DEF = {
   state: { rhythm: 'nsr', hr: 80, sys: 120, dia: 78, spo2: 98, rr: 16, etco2: 36, temp: 36.8, pulse: true, paceThr: 70, paceSys: 110, paceDia: 70, ramp: 0 },
-  show:  { ecg: true, spo2: true, nbp: true, co2: true, temp: true, leadsOff: false, alarms: true, beep: true, vol: 0.6 },
+  show:  { ecg: false, spo2: false, nbp: false, co2: false, temp: false, leadsOff: false, alarms: true, beep: true, vol: 0.6 },
   dev:   { mode: 'monitor', energy: 200, sync: false, paceRate: 70, paceMa: 0, paceMode: 'demand', pacing: false, shocks: 0 },
   cpr:   { on: false, etco2: 15, since: 0 },
   cmd:   {},
@@ -726,13 +731,13 @@ class MonitorView {
     </div>`;
     this.r = {}; root.querySelectorAll('[data-r]').forEach(el => this.r[el.dataset.r] = el);
     this.ch = [
-      { key: 'ecg', wrap: this.r.wEcg, color: '#33ff66', lo: -1.05, hi: 1.55, sweep: 6, f: (t) => this.eng.ecg(t) },
-      { key: 'sp', wrap: this.r.wSp, color: '#29d3ff', lo: -0.1, hi: 1.5, sweep: 6, f: (t) => this.eng.pleth(t) },
-      { key: 'co', wrap: this.r.wCo, color: '#ffd23f', lo: -2, hi: 52, sweep: 12, f: (t) => this.eng.co2(t) },
+      { key: 'ecg', on: (s) => s.ecg, wrap: this.r.wEcg, color: '#33ff66', lo: -1.05, hi: 1.55, sweep: 6, f: (t) => this.eng.ecg(t) },
+      { key: 'sp', on: (s) => s.spo2, wrap: this.r.wSp, color: '#29d3ff', lo: -0.1, hi: 1.5, sweep: 6, f: (t) => this.eng.pleth(t) },
+      { key: 'co', on: (s) => s.co2, wrap: this.r.wCo, color: '#ffd23f', lo: -2, hi: 52, sweep: 12, f: (t) => this.eng.co2(t) },
     ];
     this.ch.forEach(c => { c.cv = c.wrap.querySelector('canvas'); c.ctx = c.cv.getContext('2d'); c.w = 0; });
     this.lastNum = 0; this.alarmAt = 0; this.alarmKey = ''; this.lastBeepQ = -9; this.heartT = 0; this.readyT = 0;
-    this.prevLay = '';
+    
     new ResizeObserver(() => this.layout()).observe(root);
     setTimeout(() => this.layout(), 50);
   }
@@ -754,11 +759,13 @@ class MonitorView {
       const step = 1 / 250, pps = c.w / c.sweep, ctx = c.ctx;
       ctx.lineWidth = this.mini ? 1.4 : 2.2; ctx.strokeStyle = c.color; ctx.lineJoin = 'round';
       ctx.beginPath();
+      const live = c.on(this.eng.live.show);
       let x = c.x, py = c.py, moved = false;
       if (py != null) { ctx.moveTo(x, py); moved = true; }
       for (let tt = t0 + step; tt <= t; tt += step) {
         let nx = x + step * pps;
         if (nx >= c.w) { if (moved) ctx.stroke(); ctx.clearRect(0, 0, 14, c.h); nx -= c.w; ctx.beginPath(); py = null; moved = false; }
+        if (!live) { x = nx; py = null; c.lt = tt; continue; }
         const ny = this.y(c, c.f(tt));
         if (py == null) { ctx.moveTo(nx, ny); moved = true; } else ctx.lineTo(nx, ny);
         x = nx; py = ny; c.lt = tt;
@@ -769,7 +776,7 @@ class MonitorView {
       ctx.clearRect(x + 1.5, 0, gap, c.h);
       if (x + 1.5 + gap > c.w) ctx.clearRect(0, 0, x + 1.5 + gap - c.w, c.h);
       // markers (pacer spikes / sync) บน ECG
-      if (c.key === 'ecg' && !this.eng.live.show.leadsOff) {
+      if (c.key === 'ecg' && live && !this.eng.live.show.leadsOff) {
         const sync = this.eng.live.dev.mode === 'defib' && this.eng.live.dev.sync;
         for (const e of this.eng.ev) {
           if (e.t <= c.mk || e.t > c.lt) continue;
@@ -784,34 +791,24 @@ class MonitorView {
   }
   numbers(t) {
     const L = this.eng.live, sh = L.show, st = L.state, dev = L.dev, e = this.eng, r = this.r;
-    // show / hide sections
-    const lay = [sh.ecg, sh.spo2, sh.nbp, sh.co2, sh.temp].join('');
-    if (lay !== this.prevLay) {
-      this.prevLay = lay;
-      r.nbHr.classList.toggle('hide', !sh.ecg); r.wEcg.classList.toggle('hide', !sh.ecg);
-      r.nbSp.classList.toggle('hide', !sh.spo2); r.wSp.classList.toggle('hide', !sh.spo2);
-      r.nbNp.classList.toggle('hide', !sh.nbp);
-      r.nbCo.classList.toggle('hide', !sh.co2); r.wCo.classList.toggle('hide', !sh.co2);
-      r.nbTp.classList.toggle('hide', !sh.temp);
-      setTimeout(() => this.layout(), 30);
-    }
+    // ทุกช่องแสดงตลอดเหมือนเครื่องจริง — ค่าที่ผู้เล่นยังไม่ขอ = ช่องว่าง (---)
     const perf = e.perfusing(), hr = e.hrValue();
-    r.hr.textContent = hr == null ? '-?-' : String(hr);
-    r.hrsrc.textContent = e.vsrcPace() ? 'PACED' : 'ECG';
-    r.ecgOver.textContent = sh.leadsOff ? 'ECG LEADS OFF' : '';
-    const spo2 = perf ? Math.round(e.cur.spo2) : null;
-    r.spo2.textContent = spo2 == null ? '-?-' : String(spo2);
-    r.pr.textContent = perf && hr != null ? String(hr) : '--';
-    r.spOver.textContent = perf ? '' : 'SpO2 NON-PULSATILE';
+    r.hr.textContent = !sh.ecg ? '---' : hr == null ? '-?-' : String(hr);
+    r.hrsrc.textContent = !sh.ecg ? '' : e.vsrcPace() ? 'PACED' : 'ECG';
+    r.ecgOver.textContent = sh.ecg && sh.leadsOff ? 'ECG LEADS OFF' : '';
+    const spo2 = sh.spo2 && perf ? Math.round(e.cur.spo2) : null;
+    r.spo2.textContent = !sh.spo2 ? '---' : spo2 == null ? '-?-' : String(spo2);
+    r.pr.textContent = sh.spo2 && perf && hr != null ? String(hr) : '--';
+    r.spOver.textContent = sh.spo2 && !perf ? 'SpO2 NON-PULSATILE' : '';
     const cpr = L.cpr.on, E = cpr ? Number(L.cpr.etco2) : e.cur.etco2, rr = cpr ? 10 : e.cur.rr;
-    r.etco2.textContent = rr > 0.5 && E > 0 ? String(Math.round(E)) : '--';
-    r.awrr.textContent = rr > 0.5 ? String(Math.round(rr)) : '--';
-    r.temp.textContent = e.cur.temp.toFixed(1);
+    r.etco2.textContent = sh.co2 && rr > 0.5 && E > 0 ? String(Math.round(E)) : '--';
+    r.awrr.textContent = sh.co2 && rr > 0.5 ? String(Math.round(rr)) : '--';
+    r.temp.textContent = sh.temp ? e.cur.temp.toFixed(1) : '--.-';
     r.clock.textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     r.syncLbl.textContent = dev.mode === 'defib' && dev.sync ? 'SYNC' : '';
     // NIBP
     const nb = L.cmd.nibp;
-    if (nb && nb.at) {
+    if (sh.nbp && nb && nb.at) {
       const el = t - nb.at / 1000;
       if (el < 0 || el < 14) { const cuff = Math.round(clamp(175 - Math.max(el, 0) * 10, 30, 175)); r.nbp.textContent = '···'; r.map.textContent = 'Cuff ' + cuff; r.nbpt.textContent = 'measuring'; }
       else if (!nb.ok) { r.nbp.textContent = '---/---'; r.map.textContent = 'ไม่พบชีพจร'; r.nbpt.textContent = new Date(nb.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
@@ -876,9 +873,11 @@ class MonitorView {
     // heart / beep on QRS
     const q = this.eng.ev.filter(e => e.type === 'q' && e.t <= t && e.t > this.lastBeepQ).pop();
     if (q) {
-      this.lastBeepQ = q.t; this.heartT = t;
+      this.lastBeepQ = q.t;
       const L = this.eng.live;
-      if (this.sound && L.show.beep && L.show.ecg && !L.show.leadsOff) Snd.beep(this.eng.perfusing() && L.show.spo2 ? this.eng.cur.spo2 : null);
+      const fromEcg = L.show.ecg && !L.show.leadsOff, fromSp = L.show.spo2 && q.pulse && this.eng.perfusing();
+      if (fromEcg || fromSp) this.heartT = t;
+      if (this.sound && L.show.beep && (fromEcg || fromSp)) Snd.beep(this.eng.perfusing() && L.show.spo2 ? this.eng.cur.spo2 : null);
     }
     this.r.heart.classList.toggle('off', t - this.heartT > 0.18);
     if (t - this.lastNum > 0.25) { this.lastNum = t; this.numbers(t); }
@@ -1040,11 +1039,18 @@ function buildControls() {
   segBind('cNibpAuto', v => { cUpdate('session', { nibpAuto: Number(v) }); });
   $('cSilence').onclick = () => { db && cRef('cmd/silence').set({ id: String(Date.now()), at: TS() }); addLog('พักเสียงเตือน 2 นาที', 'al'); };
   // show toggles
-  const sg = $('cShow');
-  [['ecg', 'EKG / HR'], ['spo2', 'SpO2'], ['nbp', 'NIBP'], ['co2', 'EtCO2'], ['temp', 'Temp'], ['leadsOff', 'ECG leads off'], ['alarms', 'ระบบเตือน'], ['beep', 'เสียงบี๊บ QRS']].forEach(([k, t]) => {
-    const b = document.createElement('button'); b.className = 'btn'; b.dataset.k = k; b.textContent = t;
-    b.onclick = () => cUpdate('show', { [k]: !C.live.show[k] }); sg.appendChild(b);
+  const PARAMS = [['ecg', 'EKG · HR'], ['spo2', 'SpO2'], ['nbp', 'NIBP'], ['co2', 'EtCO2'], ['temp', 'Temp']];
+  PARAMS.forEach(([k, t]) => {
+    const b = document.createElement('button'); b.className = 'btn big'; b.dataset.k = k; b.textContent = t;
+    b.onclick = () => { const on = !C.live.show[k]; cUpdate('show', { [k]: on }); addLog((on ? 'แสดง ' : 'ซ่อน ') + t + ' บนจอ', 'show'); };
+    $('cShow').appendChild(b);
   });
+  [['leadsOff', 'ECG leads off'], ['alarms', 'ระบบเตือน'], ['beep', 'เสียงบี๊บ QRS']].forEach(([k, t]) => {
+    const b = document.createElement('button'); b.className = 'btn'; b.dataset.k = k; b.textContent = t;
+    b.onclick = () => cUpdate('show', { [k]: !C.live.show[k] }); $('cShow2').appendChild(b);
+  });
+  const setAll = (on) => { const o = {}; PARAMS.forEach(([k]) => o[k] = on); cUpdate('show', o); addLog(on ? 'แสดงทุกค่าบนจอ' : 'ซ่อนทุกค่าบนจอ', 'show'); };
+  $('cShowAll').onclick = () => setAll(true); $('cShowNone').onclick = () => setAll(false);
   $('cVol').onchange = (e) => cUpdate('show', { vol: Number(e.target.value) });
   // drugs
   const dg = $('cDrugs');
@@ -1057,9 +1063,9 @@ function buildControls() {
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('คัดลอก log แล้ว'), () => { prompt('คัดลอกข้อความนี้', txt); });
   };
   $('cNewCase').onclick = () => {
-    if (!confirm('เริ่มเคสใหม่? ล้าง log เวลาเคส และค่าเครื่องทั้งหมด')) return;
+    if (!confirm('เริ่มเคสใหม่? ล้าง log เวลาเคส ค่าเครื่อง และซ่อนทุกค่าบนจอผู้เล่น')) return;
     ref('rooms/' + C.code + '/log').remove();
-    cRef().update({ session: { startAt: 0, sc: C.live.session.sc || '', step: -1 }, dev: DEF.dev, cpr: DEF.cpr, cmd: {} });
+    cRef().update({ session: { startAt: 0, sc: C.live.session.sc || '', step: -1 }, dev: DEF.dev, cpr: DEF.cpr, cmd: {}, show: Object.assign({}, C.live.show, { ecg: false, spo2: false, nbp: false, co2: false, temp: false, leadsOff: false }) });
   };
   $('cRoomNew').onclick = () => {
     const v = prompt('รหัสห้องใหม่ (4 หลัก)', String(1000 + Math.floor(Math.random() * 9000)));
@@ -1172,7 +1178,7 @@ function renderCtl() {
   $('cCpr').textContent = L.cpr.on ? '■ หยุด CPR' : '▶ เริ่มกด CPR'; $('cCpr').classList.toggle('on', !!L.cpr.on);
   $('cCprCo2').textContent = L.cpr.etco2;
   segSet('cNibpAuto', L.session.nibpAuto || 0);
-  document.querySelectorAll('#cShow .btn').forEach(b => b.classList.toggle('on', !!L.show[b.dataset.k]));
+  document.querySelectorAll('#cShow .btn, #cShow2 .btn').forEach(b => b.classList.toggle('on', !!L.show[b.dataset.k]));
   if (document.activeElement !== $('cVol')) $('cVol').value = L.show.vol;
   renderScen();
 }
