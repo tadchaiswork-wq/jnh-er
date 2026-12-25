@@ -116,7 +116,6 @@
   <!-- LEFT 70% : ER Fast Track TV -->
   <div class="cell">
     <div class="frameScale" id="ftWrap"><iframe id="ftFrame" title="Fast Track"></iframe></div>
-    <div class="frbar" id="frBar"></div>
   </div>
 
   <!-- RIGHT column -->
@@ -453,8 +452,7 @@ function frEval(){
   else if(st==="ok"){ frDingedSet(""); }      // กลับมาปกติ → ครั้งหน้าที่ผิดปกติจะติ๊งใหม่
   frLastState=st;
 }
-if(db){ db.ref("checklist/fridgeLive/er1").on("value",s=>{ frLive=s.val(); frEval(); }); }
-setInterval(frEval,30000);
+/* แถบอุณหภูมิตู้เย็นสดปิดไว้ (2026-12-25 ผู้ใช้ขอ: ค่าจากเซ็นเซอร์ไม่น่าเชื่อถือ) */
 
 /* optional zoom of embedded frames */
 function applyZoom(wrapId,frameId,zoom){
