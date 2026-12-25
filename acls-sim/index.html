@@ -5,7 +5,10 @@
 <script src="../time-sync.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ACLS Sim">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
 <title>ACLS Sim Monitor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -43,7 +46,10 @@ button{font-family:inherit;cursor:pointer}
 
 /* ============ MONITOR (player) ============ */
 .mon{position:fixed;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;font-family:Inter,'IBM Plex Sans Thai',sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden}
+.mon:not(.mini){padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .mon.mini{position:relative;inset:auto;width:100%;aspect-ratio:16/9;border-radius:14px}
+.mon .tapgo .ios{max-width:80%;text-align:center;font-size:2.4vh;color:#cfd8dc;line-height:1.5;border:1px solid #333;border-radius:12px;padding:1.2vh 2vh;margin-top:1vh}
+.mon .tapgo .ios b{font-size:inherit;color:#fff}
 .m-top{flex:0 0 6%;display:flex;align-items:center;gap:2%;padding:0 1.4%;background:#161616;border-bottom:1px solid #2a2a2a;font-size:2.2vh;color:#cfcfcf}
 .mini .m-top{font-size:1.6cqh}
 .m-top .bed{font-weight:700;color:#fff}
@@ -345,7 +351,7 @@ select,input[type=text],input[type=number],textarea{font-family:inherit;font-siz
      rooms/<code>/log  = รายการเหตุการณ์
      scenarios/<id>    = โจทย์ที่บันทึก
    ====================================================================== */
-const BUILD = '2026-12-25a';
+const BUILD = '2026-12-26a';
 const $ = (id) => document.getElementById(id);
 const now = () => Date.now() / 1000;           // time-sync.js ทำให้เป็นเวลากลาง
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -903,6 +909,13 @@ function startMonitor(code) {
   const mon = root.querySelector('.mon');
   const wait = document.createElement('div'); wait.className = 'wait'; wait.innerHTML = '<div>ห้อง ' + code + '</div><div style="font-size:2.2vh">รอผู้ควบคุมเปิดห้อง…</div>'; mon.appendChild(wait);
   const tap = document.createElement('div'); tap.className = 'tapgo'; tap.innerHTML = '<b>แตะเพื่อเริ่ม</b><div>เปิดเสียง และเต็มจอ</div><div style="font-size:2vh;color:#888">ห้อง ' + code + ' · แตะค้างมุมขวาบน 2 วินาทีเพื่อเปลี่ยนห้อง</div>'; mon.appendChild(tap);
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+  if (isIOS && !standalone) {
+    const h = document.createElement('div'); h.className = 'ios';
+    h.innerHTML = 'อยากได้เต็มจอไม่มีแถบเบราว์เซอร์: เปิดลิงก์นี้ใน <b>Safari</b> → แตะ <b>แชร์</b> → <b>เพิ่มไปยังหน้าจอโฮม</b> แล้วเปิดจากไอคอน ACLS Sim';
+    tap.appendChild(h);
+  }
   tap.addEventListener('click', () => {
     Snd.init(); if (Snd.ctx && Snd.ctx.resume) Snd.ctx.resume();
     const el = document.documentElement; try { (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el); } catch (e) {}
