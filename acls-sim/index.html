@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<script src="../time-sync.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<title>ACLS Sim Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ecg:#33ff66; --spo2:#29d3ff; --nbp:#f4f4f4; --co2:#ffd23f; --temp:#d9b3ff;
+  --red:#ff2d2d; --yel:#ffd400; --inop:#4fd2ff;
+  --ink:#14213d; --soft:#475569; --muted:#64748b; --line:#e2e8f0; --tint:#f1f5f9; --teal:#0e7490; --orange:#ea580c;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:'IBM Plex Sans Thai','Inter',system-ui,sans-serif;background:#fff;color:var(--ink)}
+button{font-family:inherit;cursor:pointer}
+.hide{display:none!important}
+
+/* ============ landing ============ */
+#landing{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:32px;background:#fff}
+#landing h1{font-family:Prompt,sans-serif;font-size:34px;margin:0;color:var(--ink)}
+#landing .sub{color:var(--muted);font-size:18px;margin-top:-16px}
+.roles{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+.role{width:300px;border:1px solid var(--line);border-radius:22px;padding:28px 24px;background:#fff;box-shadow:0 10px 30px rgba(15,23,42,.08);text-align:left;display:flex;flex-direction:column;gap:12px}
+.role .ic{width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.role b{font-family:Prompt,sans-serif;font-size:22px}
+.role span{color:var(--soft);font-size:16px}
+
+/* ============ keypad (monitor joins room) ============ */
+#join{position:fixed;inset:0;background:#000;color:#ddd;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;z-index:50}
+#join h2{font-family:Prompt,sans-serif;font-weight:600;font-size:28px;margin:0;color:#fff}
+#join .code{font-family:Inter;font-size:64px;font-weight:700;letter-spacing:18px;color:var(--ecg);min-height:80px}
+.keys{display:grid;grid-template-columns:repeat(3,96px);gap:14px}
+.keys button{height:80px;border-radius:18px;border:1px solid #333;background:#141414;color:#fff;font:600 32px Inter}
+.keys button.go{background:#0f5132;border-color:#198754}
+#join .hint{color:#8a8a8a;font-size:16px}
+
+/* ============ MONITOR (player) ============ */
+.mon{position:fixed;inset:0;background:#000;color:#fff;display:flex;flex-direction:column;font-family:Inter,'IBM Plex Sans Thai',sans-serif;user-select:none;-webkit-user-select:none;overflow:hidden}
+.mon.mini{position:relative;inset:auto;width:100%;aspect-ratio:16/9;border-radius:14px}
+.m-top{flex:0 0 6%;display:flex;align-items:center;gap:2%;padding:0 1.4%;background:#161616;border-bottom:1px solid #2a2a2a;font-size:2.2vh;color:#cfcfcf}
+.mini .m-top{font-size:1.6cqh}
+.m-top .bed{font-weight:700;color:#fff}
+.m-top .alarm{flex:1;height:76%;display:flex;align-items:center;justify-content:center;border-radius:4px;font-weight:800;letter-spacing:.06em;font-size:1.25em}
+.m-top .alarm.red{background:var(--red);color:#fff;animation:blink .9s steps(1) infinite}
+.m-top .alarm.yel{background:var(--yel);color:#000}
+.m-top .alarm.inop{background:#073b52;color:var(--inop)}
+.m-top .paused{color:#ffb4b4;font-weight:700}
+.m-top .clock{font-variant-numeric:tabular-nums;color:#fff;font-weight:600}
+@keyframes blink{50%{opacity:.25}}
+
+.m-num{flex:0 0 21%;display:flex;border-bottom:1px solid #222}
+.nb{flex:1;position:relative;padding:.5% 1.2%;border-right:1px solid #222;display:flex;flex-direction:column;min-width:0}
+.nb:last-child{border-right:none}
+.nb .lb{font-size:1em;font-weight:700;display:flex;gap:.6em;align-items:baseline}
+.nb .lb small{font-weight:500;opacity:.75;font-size:.78em}
+.nb .val{font-weight:700;line-height:1;font-variant-numeric:tabular-nums;margin-top:auto;white-space:nowrap}
+.nb .aux{font-size:.9em;opacity:.85;display:flex;justify-content:space-between;gap:.5em;white-space:nowrap}
+.nb.al-red{animation:alr .9s steps(1) infinite}
+.nb.al-yel{background:rgba(255,212,0,.16)}
+@keyframes alr{50%{background:rgba(255,45,45,.35)}}
+.nb.hr{color:var(--ecg);flex:1.15}
+.nb.sp{color:var(--spo2)}
+.nb.np{color:var(--nbp);flex:1.35}
+.nb.co{color:var(--co2)}
+.nb.tp{color:var(--temp);flex:.75}
+.nb .heart{display:inline-block;transition:opacity .08s}
+.nb .heart.off{opacity:.1}
+.m-num{font-size:2.3vh}
+.mini .m-num{font-size:1.7cqh}
+.nb .val{font-size:8.4vh}
+.nb.np .val{font-size:6.6vh}
+.nb.tp .val{font-size:5.4vh}
+.mini .nb .val{font-size:6.6cqh}.mini .nb.np .val{font-size:5.2cqh}.mini .nb.tp .val{font-size:4.2cqh}
+.nb .msg{font-size:.85em;font-weight:600}
+
+.m-waves{flex:1;display:flex;flex-direction:column;min-height:0}
+.wv{position:relative;flex:1;min-height:0;border-bottom:1px solid #151515}
+.wv.ecg{flex:1.55}
+.wv canvas{position:absolute;inset:0;width:100%;height:100%}
+.wv .wl{position:absolute;left:1%;top:4%;font-size:2.1vh;font-weight:700;z-index:2;pointer-events:none;display:flex;gap:1em}
+.mini .wv .wl{font-size:1.6cqh}
+.wv .wl small{font-weight:500;opacity:.8}
+.wv .over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:3.4vh;letter-spacing:.08em;z-index:3;pointer-events:none}
+.mini .wv .over{font-size:2.6cqh}
+
+.m-bot{flex:0 0 7%;display:flex;align-items:center;gap:2%;padding:0 1.4%;background:#121212;border-top:1px solid #2a2a2a;font-size:2.4vh;white-space:nowrap}
+.mini .m-bot{font-size:1.7cqh}
+.m-bot .mode{font-weight:800;padding:.25em .8em;border-radius:6px;background:#2b2b2b;color:#fff}
+.m-bot .mode.pacer{background:#5b3a00;color:#ffcf73}
+.m-bot .mode.defib{background:#6b1a00;color:#ffb38a}
+.m-bot .st{flex:1;display:flex;align-items:center;gap:1.2em;overflow:hidden}
+.m-bot .st b{color:#fff}
+.m-bot .pz{color:#ffcf73;font-weight:700}
+.m-bot .chg{display:flex;align-items:center;gap:.6em;color:#ffb38a;font-weight:800}
+.m-bot .bar{width:9em;height:.7em;border:1px solid #ffb38a;border-radius:3px;overflow:hidden}
+.m-bot .bar i{display:block;height:100%;background:#ff8a3d;width:0}
+.m-bot .ready{background:#ff6a00;color:#000;padding:.2em .7em;border-radius:5px;animation:blink 1s steps(1) infinite}
+.m-bot .shk{color:#fff;background:#b91c1c;padding:.2em .7em;border-radius:5px;font-weight:800}
+.m-bot .cnt{color:#bbb}
+.mon .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#888;font-size:3vh;background:rgba(0,0,0,.85);z-index:20}
+.mon .tapgo{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(0,0,0,.9);color:#fff;font-size:3.4vh}
+.mon .tapgo b{font-family:Prompt,sans-serif;font-size:5vh;color:var(--ecg)}
+.mon .corner{position:absolute;right:0;top:0;width:60px;height:60px;z-index:25}
+
+/* ============ CONTROLLER ============ */
+#ctl{min-height:100%;background:#f8fafc;padding:12px 14px 40px}
+.c-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.c-head h1{font-family:Prompt,sans-serif;font-size:22px;margin:0}
+.room{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px 12px}
+.room b{font:700 26px Inter;letter-spacing:4px;color:var(--teal)}
+.room small{color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:#cbd5e1}
+.dot.on{background:#16a34a}
+.c-head .sp{flex:1}
+.tmr{font:700 22px Inter;font-variant-numeric:tabular-nums;color:var(--ink)}
+.c-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px}
+@media (max-width:980px){.c-grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.card h3{font-family:Prompt,sans-serif;font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h3 .r{margin-left:auto;font-family:'IBM Plex Sans Thai';font-weight:500;font-size:14px;color:var(--muted)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-size:16px;font-weight:600;color:var(--ink);min-height:46px}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.on{background:#0f172a;border-color:#0f172a;color:#fff}
+.btn.warn{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+.btn.big{font-size:20px;min-height:60px;border-radius:14px}
+.btn.shock{background:#ea580c;border-color:#ea580c;color:#fff}
+.btn.shock:disabled{background:#fed7aa;border-color:#fed7aa;color:#fff}
+.btn.charge{background:#facc15;border-color:#eab308;color:#422006}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:14px;border-radius:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.rgrid .btn{font-size:14px;min-height:52px;padding:6px 8px;line-height:1.2;text-align:left}
+.rgrid .btn small{display:block;font-weight:500;opacity:.7;font-size:12px}
+.vit{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.vt{border:1px solid var(--line);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.vt .t{display:flex;align-items:baseline;gap:6px;font-weight:600;color:var(--soft);font-size:14px}
+.vt .t b{margin-left:auto;font:700 30px Inter;color:var(--ink);font-variant-numeric:tabular-nums}
+.vt .t i{font-style:normal;font-size:13px;color:var(--muted)}
+.vt .ctl{display:flex;gap:6px;align-items:center}
+.vt .ctl button{width:48px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--tint);font:700 20px Inter;color:var(--ink)}
+.vt input[type=range]{flex:1;accent-color:var(--teal);height:30px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:none;background:#fff;padding:9px 13px;font-size:15px;font-weight:600;color:var(--soft);min-height:42px}
+.seg button.on{background:var(--ink);color:#fff}
+.tg{display:flex;flex-wrap:wrap;gap:8px}
+.tg .btn{font-size:14px;min-height:40px}
+.tg .btn.on{background:#e0f2fe;border-color:#7dd3fc;color:#075985}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper b{font:700 24px Inter;min-width:70px;text-align:center;font-variant-numeric:tabular-nums}
+.stepper button{width:46px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--tint);font:700 20px Inter}
+.lbl{font-size:13px;color:var(--muted);font-weight:600}
+.steps{display:flex;flex-direction:column;gap:8px}
+.stp{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:#fff}
+.stp.cur{border-color:var(--teal);background:#ecfeff}
+.stp .n{width:30px;height:30px;border-radius:50%;background:var(--tint);display:flex;align-items:center;justify-content:center;font:700 15px Inter;flex:none}
+.stp.cur .n{background:var(--teal);color:#fff}
+.stp .d{flex:1;min-width:0}
+.stp .d b{display:block;font-size:15px}
+.stp .d span{font-size:13px;color:var(--muted)}
+.stp .note{font-size:13px;color:#9a3412}
+select,input[type=text],input[type=number],textarea{font-family:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+.log{max-height:300px;overflow:auto;border-top:1px solid var(--line);margin-top:10px}
+.log div{display:flex;gap:10px;padding:6px 2px;border-bottom:1px dashed var(--line);font-size:15px}
+.log div b{font:600 14px Inter;color:var(--teal);min-width:58px}
+.info{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.info b{font:700 18px Inter;color:var(--ink)}
+.cprbig{font:800 34px Inter;font-variant-numeric:tabular-nums}
+.cprbig.due{color:#dc2626;animation:blink 1s steps(1) infinite}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:80;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px}
+.modal .box{background:#fff;border-radius:20px;max-width:980px;width:100%;padding:18px}
+.modal h2{font-family:Prompt,sans-serif;margin:0 0 12px;font-size:22px}
+.ed-step{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;background:#fcfdff}
+.ed-step .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}
+.ed-step label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600}
+.ed-step label input,.ed-step label select{font-size:15px;padding:6px 8px}
+.ed-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:12px;font-size:15px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ================= LANDING ================= -->
+<div id="landing" class="hide">
+  <h1>ACLS Sim Monitor</h1>
+  <div class="sub">จอ monitor จำลองสำหรับฝึก ACLS · เปิดลิงก์นี้บน 2 เครื่อง</div>
+  <div class="roles">
+    <button class="role" id="goMon">
+      <div class="ic" style="background:#000"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M2 22h8l3-8 4 16 4-22 4 14h13" fill="none" stroke="#33ff66" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></div>
+      <b>จอแสดงผล</b><span>TV หรือ iPad ที่ผู้เล่นมองเห็น</span>
+    </button>
+    <button class="role" id="goCtl">
+      <div class="ic" style="background:#ecfeff"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#0e7490" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></div>
+      <b>ผู้ควบคุม</b><span>iPad ของผู้คุมเกม ตั้งค่าและบันทึกโจทย์</span>
+    </button>
+  </div>
+</div>
+
+<!-- ================= JOIN (monitor) ================= -->
+<div id="join" class="hide">
+  <h2>ใส่รหัสห้องจากจอผู้ควบคุม</h2>
+  <div class="code" id="jcode"></div>
+  <div class="keys" id="keys"></div>
+  <div class="hint">รหัส 4 หลัก แสดงอยู่มุมบนของจอผู้ควบคุม</div>
+</div>
+
+<!-- ================= MONITOR ================= -->
+<div id="monRoot" class="hide"></div>
+
+<!-- ================= CONTROLLER ================= -->
+<div id="ctl" class="hide">
+  <div class="c-head">
+    <h1>ผู้ควบคุม ACLS Sim</h1>
+    <div class="room"><span class="dot" id="cDot"></span><small>รหัสห้อง</small><b id="cRoom">----</b><button class="btn sm" id="cRoomNew">เปลี่ยน</button></div>
+    <div class="sp"></div>
+    <div class="info"><span>เวลาเคส <b class="tmr" id="cTimer">00:00</b></span></div>
+    <button class="btn sm warn" id="cNewCase">เริ่มเคสใหม่</button>
+  </div>
+
+  <div class="c-grid">
+    <!-- LEFT -->
+    <div>
+      <div class="card">
+        <h3>สิ่งที่ผู้เล่นเห็น <span class="r">ตัวอย่างจอ (ไม่มีเสียง)</span></h3>
+        <div id="prevRoot" style="container-type:size;aspect-ratio:16/9"></div>
+      </div>
+
+      <div class="card">
+        <h3>เครื่อง Defib / Pacer <span class="r" id="cDevSt"></span></h3>
+        <div class="row" style="margin-bottom:10px">
+          <div class="seg" id="cMode"><button data-v="monitor">Monitor</button><button data-v="pacer">Pacer</button><button data-v="defib">Manual Defib</button></div>
+        </div>
+        <div id="cDefib">
+          <div class="lbl">พลังงาน (J)</div>
+          <div class="row" id="cEnergy" style="margin:6px 0 10px"></div>
+          <div class="row">
+            <button class="btn" id="cSync">Sync: ปิด</button>
+            <button class="btn big charge" id="cCharge">⚡ Charge</button>
+            <button class="btn big shock" id="cShock" disabled>Shock</button>
+            <button class="btn" id="cDisarm">Disarm</button>
+          </div>
+        </div>
+        <div id="cPacer">
+          <div class="row" style="gap:18px;margin-bottom:10px">
+            <div><div class="lbl">Rate (ppm)</div><div class="stepper"><button data-k="paceRate" data-d="-5">−</button><b id="cPR">70</b><button data-k="paceRate" data-d="5">+</button></div></div>
+            <div><div class="lbl">Output (mA)</div><div class="stepper"><button data-k="paceMa" data-d="-10">−</button><b id="cPM">0</b><button data-k="paceMa" data-d="10">+</button></div></div>
+            <div><div class="lbl">โหมด</div><div class="seg" id="cPMode"><button data-v="demand">Demand</button><button data-v="fixed">Fixed</button></div></div>
+          </div>
+          <div class="row">
+            <button class="btn big" id="cPaceGo">▶ Start pacing</button>
+            <span class="lbl" id="cCapInfo"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>CPR · NIBP · เสียงเตือน</h3>
+        <div class="row" style="gap:14px;align-items:flex-end">
+          <button class="btn big" id="cCpr">▶ เริ่มกด CPR</button>
+          <div><div class="lbl">รอบ 2 นาที</div><div class="cprbig" id="cCprT">--:--</div></div>
+          <div><div class="lbl">EtCO2 ขณะ CPR</div><div class="stepper"><button data-c="-2">−</button><b id="cCprCo2">15</b><button data-c="2">+</button></div></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="cNibp">วัด NIBP</button>
+          <div class="seg" id="cNibpAuto"><button data-v="0">Auto ปิด</button><button data-v="3">3 นาที</button><button data-v="5">5 นาที</button></div>
+          <button class="btn" id="cSilence">🔕 พักเสียงเตือน 2 นาที</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Vital signs <span class="r">การเปลี่ยนค่า <span class="seg" id="cRamp" style="vertical-align:middle;margin-left:6px"><button data-v="0">ทันที</button><button data-v="10">10 วิ</button><button data-v="30">30 วิ</button><button data-v="60">1 นาที</button></span></span></h3>
+        <div class="vit" id="cVit"></div>
+        <div class="row" style="margin-top:12px;gap:18px">
+          <div><div class="lbl">Pace capture ที่ ≥ (mA)</div><div class="stepper"><button data-s="paceThr" data-d="-10">−</button><b id="cThr">70</b><button data-s="paceThr" data-d="10">+</button></div></div>
+          <div><div class="lbl">BP เมื่อ capture</div><div class="stepper"><button data-s="paceSys" data-d="-5">−</button><b id="cPSys">110</b><button data-s="paceSys" data-d="5">+</button><span>/</span><button data-s="paceDia" data-d="-5">−</button><b id="cPDia">70</b><button data-s="paceDia" data-d="5">+</button></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>เปิด / ปิด ส่วนแสดงผล</h3>
+        <div class="tg" id="cShow"></div>
+        <div class="row" style="margin-top:10px"><span class="lbl">ความดังเสียง</span><input type="range" id="cVol" min="0" max="1" step="0.05" style="flex:1;accent-color:#0e7490"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div>
+      <div class="card">
+        <h3>โจทย์ <span class="r" id="cScInfo"></span></h3>
+        <div class="row">
+          <select id="cScSel" style="flex:1;min-width:200px"></select>
+          <button class="btn sm" id="cScNew">＋ โจทย์ใหม่</button>
+          <button class="btn sm" id="cScEdit">แก้ไข</button>
+        </div>
+        <div class="steps" id="cSteps" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn pri" id="cNext">ขั้นถัดไป ▶</button>
+          <button class="btn sm" id="cAddStep">＋ บันทึกค่าปัจจุบันเป็นขั้นใหม่</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>EKG rhythm <span class="r" id="cRhName"></span></h3>
+        <div class="rgrid" id="cRhy"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="cPulse">ชีพจร: มี</button>
+          <span class="lbl">ไม่มีชีพจร = PEA / pulseless (SpO2 และ NIBP วัดไม่ได้)</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>บันทึกเหตุการณ์ <span class="r" id="cEpiInfo"></span></h3>
+        <div class="tg" id="cDrugs"></div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="cNote" placeholder="บันทึกอื่น ๆ" style="flex:1">
+          <button class="btn sm" id="cNoteAdd">บันทึก</button>
+          <button class="btn sm" id="cCopyLog">คัดลอก log</button>
+        </div>
+        <div class="log" id="cLog"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="../firebase-config.js"></script>
+<script>
+"use strict";
+/* ======================================================================
+   ACLS Sim Monitor — JNH ER
+   จอแสดงผล (ผู้เล่น) + จอผู้ควบคุม ซิงก์ผ่าน Firebase RTDB: portal/acls/
+     rooms/<code>/live = {state, show, dev, cpr, cmd, session}
+     rooms/<code>/log  = รายการเหตุการณ์
+     scenarios/<id>    = โจทย์ที่บันทึก
+   ====================================================================== */
+const BUILD = '2026-12-25a';
+const $ = (id) => document.getElementById(id);
+const now = () => Date.now() / 1000;           // time-sync.js ทำให้เป็นเวลากลาง
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const g = (x, mu, s, a) => a * Math.exp(-((x - mu) * (x - mu)) / (2 * s * s));
+const sig = (x) => 1 / (1 + Math.exp(-x));
+const pad2 = (n) => String(n).padStart(2, '0');
+const mmss = (s) => { s = Math.max(0, Math.floor(s)); return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60); };
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 1800); }
+
+/* ---------------- rhythms ---------------- */
+const RHY = {
+  nsr:    { name: 'Sinus rhythm',          kind: 'sinus',  hr: 80 },
+  sbrady: { name: 'Sinus bradycardia',     kind: 'sinus',  hr: 40 },
+  stach:  { name: 'Sinus tachycardia',     kind: 'sinus',  hr: 130 },
+  stemi:  { name: 'Sinus + ST elevation',  kind: 'sinus',  hr: 85, st: true },
+  avb1:   { name: '1st degree AV block',   kind: 'sinus',  hr: 65, pr: 0.30 },
+  wenck:  { name: '2nd degree type I',     kind: 'wenck',  hr: 50, sub: 'Wenckebach' },
+  mobitz: { name: '2nd degree type II',    kind: 'mobitz', hr: 40, sub: 'Mobitz II' },
+  avb3:   { name: '3rd degree AV block',   kind: 'chb',    hr: 35, sub: 'Complete heart block' },
+  junct:  { name: 'Junctional rhythm',     kind: 'narrow', hr: 50 },
+  afib:   { name: 'Atrial fibrillation',   kind: 'afib',   hr: 130 },
+  aflut:  { name: 'Atrial flutter',        kind: 'flutter', hr: 150 },
+  svt:    { name: 'SVT',                   kind: 'narrow', hr: 190 },
+  vt:     { name: 'Monomorphic VT',        kind: 'wide',   hr: 180 },
+  idio:   { name: 'Idioventricular',       kind: 'wide',   hr: 35 },
+  tdp:    { name: 'Torsades de pointes',   kind: 'tdp',    nopulse: true },
+  vfc:    { name: 'VF coarse',             kind: 'vf',     amp: 0.9, nopulse: true },
+  vff:    { name: 'VF fine',               kind: 'vf',     amp: 0.28, nopulse: true },
+  asys:   { name: 'Asystole',              kind: 'asys',   nopulse: true },
+};
+const RHY_ORDER = ['nsr','sbrady','stach','stemi','avb1','wenck','mobitz','avb3','junct','afib','aflut','svt','vt','idio','tdp','vfc','vff','asys'];
+const NOPERF = new Set(['vf', 'tdp', 'asys']);
+
+const DEF = {
+  state: { rhythm: 'nsr', hr: 80, sys: 120, dia: 78, spo2: 98, rr: 16, etco2: 36, temp: 36.8, pulse: true, paceThr: 70, paceSys: 110, paceDia: 70, ramp: 0 },
+  show:  { ecg: true, spo2: true, nbp: true, co2: true, temp: true, leadsOff: false, alarms: true, beep: true, vol: 0.6 },
+  dev:   { mode: 'monitor', energy: 200, sync: false, paceRate: 70, paceMa: 0, paceMode: 'demand', pacing: false, shocks: 0 },
+  cpr:   { on: false, etco2: 15, since: 0 },
+  cmd:   {},
+  session: { startAt: 0, sc: '', step: -1 },
+};
+const VITALS = [
+  { k: 'hr',    t: 'HR',    u: '/min', min: 0,  max: 250, st: 5,   big: 10 },
+  { k: 'sys',   t: 'SBP',   u: 'mmHg', min: 0,  max: 250, st: 5,   big: 10 },
+  { k: 'dia',   t: 'DBP',   u: 'mmHg', min: 0,  max: 160, st: 5,   big: 10 },
+  { k: 'spo2',  t: 'SpO2',  u: '%',    min: 50, max: 100, st: 1,   big: 5 },
+  { k: 'rr',    t: 'RR',    u: '/min', min: 0,  max: 50,  st: 2,   big: 4 },
+  { k: 'etco2', t: 'EtCO2', u: 'mmHg', min: 0,  max: 80,  st: 2,   big: 5 },
+  { k: 'temp',  t: 'Temp',  u: '°C',   min: 30, max: 42,  st: 0.1, big: 0.5 },
+];
+const NUMK = ['hr', 'sys', 'dia', 'spo2', 'rr', 'etco2', 'temp'];
+function merge(def, v) { return Object.assign({}, def, v || {}); }
+function normLive(v) { v = v || {}; return { state: merge(DEF.state, v.state), show: merge(DEF.show, v.show), dev: merge(DEF.dev, v.dev), cpr: merge(DEF.cpr, v.cpr), cmd: v.cmd || {}, session: merge(DEF.session, v.session) }; }
+
+/* ---------------- preset scenarios ---------------- */
+const P = (label, rhythm, o) => Object.assign({ label, rhythm, hr: (RHY[rhythm].hr || 0), sys: 120, dia: 78, spo2: 98, rr: 16, etco2: 36, temp: 36.8, pulse: !RHY[rhythm].nopulse, paceThr: 70, paceSys: 110, paceDia: 70, afterShock: -1, note: '' }, o || {});
+const PRESETS = [
+  { id: 'p1', name: 'VF arrest → ROSC', desc: 'Shockable rhythm 3 รอบ แล้ว ROSC', steps: [
+    P('VF (เริ่มเคส)', 'vfc', { sys: 0, dia: 0, spo2: 0, rr: 0, etco2: 0, afterShock: 1, note: 'เริ่ม CPR · shock ครั้งที่ 1' }),
+    P('VF ต่อเนื่อง', 'vfc', { sys: 0, dia: 0, spo2: 0, rr: 0, etco2: 0, afterShock: 2, note: 'Epinephrine หลัง shock ครั้งที่ 2' }),
+    P('VF fine', 'vff', { sys: 0, dia: 0, spo2: 0, rr: 0, etco2: 0, afterShock: 3, note: 'Amiodarone 300 mg หลัง shock ครั้งที่ 3' }),
+    P('ROSC: Sinus tachycardia', 'stach', { hr: 112, sys: 92, dia: 58, spo2: 93, rr: 14, etco2: 38, note: 'Post-arrest care' }),
+  ] },
+  { id: 'p2', name: 'PEA / Asystole', desc: 'Non-shockable → ROSC', steps: [
+    P('PEA (sinus ไม่มีชีพจร)', 'nsr', { hr: 60, pulse: false, sys: 0, dia: 0, spo2: 0, rr: 0, etco2: 0, note: 'Epinephrine ทันที · หา H&T' }),
+    P('Asystole', 'asys', { sys: 0, dia: 0, spo2: 0, rr: 0, etco2: 0 }),
+    P('ROSC: Sinus', 'nsr', { hr: 98, sys: 100, dia: 62, spo2: 94, rr: 14, etco2: 40 }),
+  ] },
+  { id: 'p3', name: 'Bradycardia → Transcutaneous pacing', desc: 'Atropine ไม่ได้ผล → pace (capture ≥ 70 mA)', steps: [
+    P('Sinus brady มีอาการ', 'sbrady', { hr: 38, sys: 78, dia: 42, spo2: 93, rr: 22, etco2: 32, note: 'Atropine 1 mg' }),
+    P('3rd degree AV block', 'avb3', { hr: 32, sys: 70, dia: 40, spo2: 92, rr: 24, etco2: 30, paceThr: 70, paceSys: 112, paceDia: 68, note: 'เริ่ม pace · capture ที่ ≥ 70 mA' }),
+  ] },
+  { id: 'p4', name: 'Unstable SVT → Synchronized cardioversion', desc: 'Sync shock', steps: [
+    P('SVT ความดันต่ำ', 'svt', { hr: 196, sys: 80, dia: 50, spo2: 94, rr: 24, etco2: 30, afterShock: 1, note: 'Sync 50–100 J' }),
+    P('หลัง cardioversion: Sinus', 'nsr', { hr: 98, sys: 112, dia: 70, spo2: 97, rr: 18, etco2: 36 }),
+  ] },
+  { id: 'p5', name: 'VT มีชีพจร (unstable)', desc: 'Sync cardioversion', steps: [
+    P('VT มีชีพจร BP ต่ำ', 'vt', { hr: 178, pulse: true, sys: 76, dia: 44, spo2: 93, rr: 26, etco2: 30, afterShock: 1, note: 'Sync 100 J' }),
+    P('หลัง cardioversion: Sinus', 'nsr', { hr: 92, sys: 108, dia: 66, spo2: 96, rr: 18, etco2: 36 }),
+  ] },
+  { id: 'p6', name: 'pVT → VF → ROSC', desc: 'Pulseless VT', steps: [
+    P('Pulseless VT', 'vt', { hr: 190, pulse: false, sys: 0, dia: 0, spo2: 0, rr: 0, etco2: 0, afterShock: 1 }),
+    P('VF coarse', 'vfc', { sys: 0, dia: 0, spo2: 0, rr: 0, etco2: 0, afterShock: 2 }),
+    P('ROSC: Sinus', 'nsr', { hr: 104, sys: 96, dia: 60, spo2: 94, rr: 14, etco2: 38 }),
+  ] },
+  { id: 'p7', name: 'AF RVR · Torsades', desc: '', steps: [
+    P('AF RVR', 'afib', { hr: 150, sys: 88, dia: 56, spo2: 95, rr: 22, etco2: 33, afterShock: 2, note: 'Sync 120–200 J' }),
+    P('Torsades de pointes', 'tdp', { sys: 0, dia: 0, spo2: 0, rr: 0, etco2: 0, afterShock: 2, note: 'MgSO4 2 g · defibrillate' }),
+    P('Sinus', 'nsr', { hr: 90, sys: 110, dia: 68, spo2: 96, rr: 18, etco2: 36 }),
+  ] },
+];
+
+/* ======================================================================
+   ENGINE — สร้างคลื่น ECG / Pleth / CO2 แบบเวลาจริงจาก live state
+   ====================================================================== */
+class Engine {
+  constructor() {
+    this.live = normLive(null);
+    this.cur = {}; this.from = {}; this.rampT0 = 0; this.rampDur = 0;
+    NUMK.forEach(k => { this.cur[k] = DEF.state[k]; this.from[k] = DEF.state[k]; });
+    this.ev = [];            // {t, type:'q'|'p'|'s', m, rr, st, pulse, pace}
+    this.nA = 0; this.nV = 0; this.nS = 0; this.cyc = 0;
+    this.kind = ''; this.sigPace = '';
+    this.shockAt = -99; this.seenShock = null; this.msg = ''; this.msgUntil = 0;
+    this.ph = { co2: 0, cpr: 0, t: now() };
+    this.seed = Math.random() * 100;
+    this.lastQ = -9; this.beatCb = null;
+  }
+  target(k) {
+    const s = this.live.state;
+    if (this.capturing() && (k === 'sys' || k === 'dia')) return k === 'sys' ? s.paceSys : s.paceDia;
+    return Number(s[k]) || 0;
+  }
+  setLive(live) {
+    const old = this.live; this.live = live; const t = now();
+    // ramp ค่า vital
+    const changed = NUMK.some(k => Number(old.state[k]) !== Number(live.state[k]));
+    if (changed) { NUMK.forEach(k => this.from[k] = this.cur[k]); this.rampT0 = t; this.rampDur = Number(live.state.ramp) || 0; }
+    const R = RHY[live.state.rhythm] || RHY.nsr;
+    if (R.kind !== this.kind || old.state.rhythm !== live.state.rhythm || (!!old.state.pulse) !== (!!live.state.pulse)) { this.kind = R.kind; this.reset(t + 0.25); }
+    const sp = [this.pacingOn(), live.dev.paceRate, live.dev.paceMode, this.capturing()].join('|');
+    if (sp !== this.sigPace) { this.sigPace = sp; this.reset(t + 0.15); }
+    // shock
+    const sh = live.cmd.shock;
+    const shId = sh && sh.id ? sh.id : '';
+    if (this.seenShock === null) this.seenShock = shId;          // ค่าที่มีอยู่ก่อนเปิดจอ ไม่เล่นซ้ำ
+    else if (shId && shId !== this.seenShock) { this.seenShock = shId; if (t - sh.at / 1000 < 8) this.applyShock(sh); }
+  }
+  pacingOn() { const d = this.live.dev; return d.mode === 'pacer' && !!d.pacing; }
+  capturing() {
+    const d = this.live.dev, s = this.live.state;
+    return this.pacingOn() && Number(d.paceMa) >= Number(s.paceThr) && !(this.kind === 'vf' || this.kind === 'tdp');
+  }
+  intrinsicRate() {
+    const k = this.kind, hr = this.cur.hr;
+    if (k === 'asys') return 0; if (k === 'vf' || k === 'tdp') return 999;
+    if (k === 'flutter') return 300 / this.flRatio();
+    return hr;
+  }
+  flRatio() { return Math.max(2, Math.round(300 / Math.max(this.cur.hr, 40))); }
+  vsrcPace() { const d = this.live.dev; return this.capturing() && (d.paceMode === 'fixed' || Number(d.paceRate) > this.intrinsicRate()); }
+  reset(t0) {
+    const t = now();
+    this.ev = this.ev.filter(e => e.t < t + 0.02);
+    this.nA = Math.max(t0, t); this.nV = this.nA; this.nS = Math.max(t0, t); this.cyc = 0;
+  }
+  applyShock(sh) {
+    const t = now();
+    if (!sh.delivered) { this.msg = 'SYNC: ไม่พบ R wave — ไม่ปล่อยพลังงาน'; this.msgUntil = t + 4; return; }
+    let at = t;
+    if (sh.sync) { const q = this.ev.find(e => e.type === 'q' && e.t >= t + 0.02); if (q) at = q.t + 0.012; }
+    this.shockAt = at; this.msg = 'SHOCK DELIVERED ' + sh.j + ' J'; this.msgUntil = at + 4;
+    this.ev = this.ev.filter(e => e.t < at);
+    this.nA = this.nV = this.nS = at + 1.4;
+  }
+  tick(t) {
+    // ramp
+    const tr = this.rampDur > 0 ? clamp((t - this.rampT0) / this.rampDur, 0, 1) : 1;
+    NUMK.forEach(k => { const tg = this.target(k); this.cur[k] = this.from[k] + (tg - this.from[k]) * tr; if (tr >= 1) this.from[k] = tg; });
+    if (tr >= 1) this.rampDur = 0;
+    // phases
+    const dt = clamp(t - this.ph.t, 0, 1); this.ph.t = t;
+    const cpr = this.live.cpr.on;
+    this.ph.co2 += dt * (cpr ? 10 : this.cur.rr) / 60;
+    this.ph.cpr += dt * 110 / 60;
+    this.fill(t + 1.6);
+    this.ev = this.ev.filter(e => e.t > t - 3);
+  }
+  pushQ(t, m, rr, extra) {
+    const s = this.live.state, R = RHY[s.rhythm] || RHY.nsr;
+    const perf = !!s.pulse && !R.nopulse;
+    this.ev.push(Object.assign({ t, type: 'q', m, rr, st: !!R.st, pulse: perf }, extra || {}));
+  }
+  fill(T) {
+    const k = this.kind, s = this.live.state, R = RHY[s.rhythm] || RHY.nsr, hr = Math.max(this.cur.hr, 1);
+    const pace = this.vsrcPace();
+    const shockBlank = (x) => x > this.shockAt && x < this.shockAt + 1.2;
+    let guard = 0;
+    // ---- atrial-driven rhythms
+    if (k === 'sinus' || k === 'wenck' || k === 'mobitz' || k === 'chb') {
+      while (this.nA < T && guard++ < 40) {
+        let ia; const ta = this.nA;
+        if (k === 'sinus') ia = 60 / hr;
+        else if (k === 'wenck') ia = 60 / (hr * 4 / 3);
+        else if (k === 'mobitz') ia = 60 / (hr * 1.5);
+        else ia = 60 / 78;
+        ia *= 1 + (Math.random() - 0.5) * 0.03;
+        if (!shockBlank(ta)) {
+          this.ev.push({ t: ta, type: 'p' });
+          let pr = null;
+          if (k === 'sinus') pr = R.pr || 0.16;
+          else if (k === 'wenck') pr = [0.20, 0.30, 0.38, null][this.cyc % 4];
+          else if (k === 'mobitz') pr = [0.18, 0.18, null][this.cyc % 3];
+          if (pr != null && !pace) this.pushQ(ta + pr, 'n', ia);
+        }
+        this.cyc++; this.nA = ta + ia;
+      }
+    }
+    // ---- ventricular-driven rhythms
+    if (k === 'chb' || k === 'narrow' || k === 'afib' || k === 'flutter' || k === 'wide') {
+      guard = 0;
+      while (this.nV < T && guard++ < 40) {
+        let iv = 60 / hr; const tv = this.nV;
+        if (k === 'afib') iv *= 0.55 + Math.random() * 0.9;
+        if (k === 'flutter') iv = this.flRatio() * 0.2;
+        if (k === 'narrow' || k === 'wide' || k === 'chb') iv *= 1 + (Math.random() - 0.5) * 0.02;
+        if (!pace && !shockBlank(tv)) {
+          const m = (k === 'wide' || (k === 'chb' && hr < 45)) ? 'w' : 'n';
+          this.pushQ(tv, m, iv);
+        }
+        this.nV = tv + iv;
+      }
+    }
+    // ---- pacer
+    if (this.pacingOn()) {
+      const d = this.live.dev, ip = 60 / clamp(Number(d.paceRate) || 70, 30, 200), cap = this.capturing(), demand = d.paceMode !== 'fixed';
+      guard = 0;
+      while (this.nS < T && guard++ < 40) {
+        const ts = this.nS;
+        if (demand && !pace) {
+          // demand: มี QRS เองในช่วง interval ล่าสุด → เลื่อน
+          const q = this.ev.filter(e => e.type === 'q' && !e.pace && e.t > ts - ip && e.t <= ts + 0.001).pop();
+          if (q) { this.nS = q.t + ip; continue; }
+        }
+        if (!shockBlank(ts)) {
+          this.ev.push({ t: ts, type: 's', cap });
+          if (cap) this.ev.push({ t: ts + 0.004, type: 'q', m: 'p', rr: ip, pace: true, pulse: true });
+        }
+        this.nS = ts + ip;
+      }
+    }
+    this.ev.sort((a, b) => a.t - b.t);
+  }
+  perfusing() {
+    const s = this.live.state, R = RHY[s.rhythm] || RHY.nsr;
+    if (this.vsrcPace()) return true;
+    return !!s.pulse && !R.nopulse;
+  }
+  /* ---- samples ---- */
+  ecg(t) {
+    const sh = this.live.show;
+    if (sh.leadsOff) return 0;
+    const ds = t - this.shockAt;
+    if (ds >= 0 && ds < 0.09) return 3.2 * (1 - ds / 0.09);
+    if (ds >= 0.09 && ds < 1.2) return -0.4 * Math.exp(-(ds - 0.09) * 4);
+    const k = this.kind, R = RHY[this.live.state.rhythm] || RHY.nsr, sd = this.seed;
+    let v = 0;
+    if (k === 'vf') {
+      const a = R.amp || 0.6;
+      v = a * (0.55 * Math.sin(2 * Math.PI * 4.7 * t + sd) + 0.35 * Math.sin(2 * Math.PI * 6.3 * t + sd * 2) + 0.25 * Math.sin(2 * Math.PI * 3.1 * t + 1)) * (0.65 + 0.35 * Math.sin(2 * Math.PI * 0.31 * t + sd));
+    } else if (k === 'tdp') {
+      const env = 0.2 + 0.8 * Math.abs(Math.sin(Math.PI * 0.42 * t + sd));
+      v = 1.25 * env * Math.sin(2 * Math.PI * 4.0 * t) + 0.15 * Math.sin(2 * Math.PI * 8 * t);
+    } else if (k === 'asys') {
+      v = 0.03 * Math.sin(2 * Math.PI * 0.27 * t + sd);
+    } else if (k === 'afib') {
+      v = 0.045 * (Math.sin(2 * Math.PI * 5.3 * t) + 0.7 * Math.sin(2 * Math.PI * 7.1 * t + 1) + 0.5 * Math.sin(2 * Math.PI * 3.7 * t + 2));
+    } else if (k === 'flutter') {
+      const ph = (t * 5) % 1;
+      v = ph < 0.72 ? 0.1 - 0.34 * ph / 0.72 : -0.24 + 0.34 * (ph - 0.72) / 0.28;
+    }
+    for (const e of this.ev) {
+      const d = t - e.t;
+      if (d < -0.3) break;
+      if (d > 0.8) continue;
+      if (e.type === 'p') v += g(d, 0.045, 0.022, 0.14);
+      else if (e.type === 'q') v += this.qrs(d, e);
+    }
+    if (this.live.cpr.on) { const p = this.ph.cpr + (t - this.ph.t) * 110 / 60; v += 0.62 * Math.sin(2 * Math.PI * p) + 0.2 * Math.sin(4 * Math.PI * p + 0.6); }
+    return v + (Math.random() - 0.5) * 0.012;
+  }
+  qrs(d, e) {
+    const rr = Math.min(e.rr || 0.75, 1.6);
+    if (e.m === 'n') {
+      let v = g(d, -0.014, 0.007, -0.08) + g(d, 0, 0.0095, 1.15) + g(d, 0.018, 0.0085, -0.3);
+      const tt = 0.05 + 0.2 * Math.sqrt(rr), ts = 0.038 + 0.028 * Math.sqrt(rr);
+      v += g(d, tt, ts, e.st ? 0.42 : 0.28);
+      if (e.st) v += 0.3 * sig((d - 0.03) / 0.006) * (1 - sig((d - tt) / 0.03));
+      return v;
+    }
+    if (e.m === 'w') {
+      const k = clamp(rr / 0.45, 0.55, 1);
+      return g(d, 0.04 * k + 0.02, 0.028 * k + 0.01, 1.05) + g(d, 0.11 * k + 0.03, 0.03 * k + 0.012, -0.62) + g(d, 0.18 + 0.12 * k, 0.05 * k + 0.028, -0.36);
+    }
+    return g(d, 0.06, 0.028, 0.9) + g(d, 0.13, 0.035, -0.5) + g(d, 0.32, 0.06, -0.3);
+  }
+  pleth(t) {
+    let v = 0;
+    const pp = Math.max(this.cur.sys - this.cur.dia, 0), amp = clamp(pp / 45, 0.12, 1.25);
+    for (const e of this.ev) {
+      if (e.type !== 'q' || !e.pulse) continue;
+      const d = t - (e.t + 0.22);
+      if (d < -0.1) break;
+      if (d < 0 || d > 1.0) continue;
+      v += amp * (g(d, 0.11, 0.045, 1) + g(d, 0.3, 0.07, 0.32));
+    }
+    if (!this.perfusing()) v = 0;
+    if (this.live.cpr.on) { const p = this.ph.cpr + (t - this.ph.t) * 110 / 60; v += 0.28 * (0.5 + 0.5 * Math.sin(2 * Math.PI * p)); }
+    return v + (Math.random() - 0.5) * 0.01;
+  }
+  co2(t) {
+    const cpr = this.live.cpr.on, rr = cpr ? 10 : this.cur.rr, E = cpr ? Number(this.live.cpr.etco2) : this.cur.etco2;
+    if (rr <= 0.5 || E <= 0) return 0;
+    const p = this.ph.co2 + (t - this.ph.t) * rr / 60, f = p - Math.floor(p);
+    if (f < 0.4) return 0;
+    if (f < 0.47) return E * 0.9 * sig(((f - 0.4) / 0.07 - 0.5) * 10);
+    if (f < 0.86) return E * (0.9 + 0.1 * (f - 0.47) / 0.39);
+    if (f < 0.91) return E * (1 - (f - 0.86) / 0.05);
+    return 0;
+  }
+  /* ---- numerics ---- */
+  hrValue() {
+    const k = this.kind, d = this.live.dev;
+    if (this.live.show.leadsOff) return null;
+    if (this.vsrcPace()) return Math.round(Number(d.paceRate));
+    if (k === 'vf' || k === 'tdp') return null;
+    if (k === 'asys') return 0;
+    if (k === 'flutter') return Math.round(300 / this.flRatio());
+    return Math.round(this.cur.hr);
+  }
+  isVent() { const k = this.kind; return k === 'wide' && !this.vsrcPace(); }
+}
+
+/* ======================================================================
+   SOUND (จอผู้เล่นเท่านั้น)
+   ====================================================================== */
+const Snd = {
+  ctx: null, vol: 0.6,
+  init() { if (this.ctx) return; try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} },
+  tone(f, dur, when, gain, type) {
+    if (!this.ctx || this.vol <= 0) return;
+    const c = this.ctx, t0 = c.currentTime + (when || 0), o = c.createOscillator(), gn = c.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    const v = (gain || 0.25) * this.vol;
+    gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(v, t0 + 0.008);
+    gn.gain.setValueAtTime(v, t0 + dur - 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(gn); gn.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  beep(spo2) { const f = spo2 == null ? 880 : 520 + (clamp(spo2, 60, 100) - 60) * 9; this.tone(f, 0.07, 0, 0.18, 'sine'); },
+  red() { const p = [0, .12, .24, .48, .6, 1.0, 1.12, 1.24, 1.48, 1.6]; p.forEach(w => this.tone(960, 0.1, w, 0.32, 'square')); },
+  yel() { [0, .22, .44].forEach(w => this.tone(640, 0.16, w, 0.25, 'square')); },
+  inop() { this.tone(480, 0.25, 0, 0.18, 'triangle'); },
+  charge() { if (!this.ctx) return; const c = this.ctx, o = c.createOscillator(), gn = c.createGain(), t0 = c.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(380, t0); o.frequency.linearRampToValueAtTime(1300, t0 + 3); gn.gain.value = 0.12 * this.vol; o.connect(gn); gn.connect(c.destination); o.start(t0); o.stop(t0 + 3); },
+  ready() { this.tone(1100, 0.18, 0, 0.22, 'square'); },
+  shock() { this.tone(90, 0.25, 0, 0.5, 'sawtooth'); },
+};
+
+/* ======================================================================
+   MONITOR VIEW — วาดจอ (ใช้ทั้งจอผู้เล่น และตัวอย่างในจอผู้ควบคุม)
+   ====================================================================== */
+class MonitorView {
+  constructor(root, eng, opts) {
+    this.root = root; this.eng = eng; this.mini = !!(opts && opts.mini); this.sound = !!(opts && opts.sound);
+    root.innerHTML = `
+    <div class="mon ${this.mini ? 'mini' : ''}">
+      <div class="m-top"><span class="bed">ER · SIM</span><span>ADULT</span><div class="alarm" data-r="alarm"></div><span class="paused" data-r="paused"></span><span class="clock" data-r="clock"></span></div>
+      <div class="m-num">
+        <div class="nb hr" data-r="nbHr"><div class="lb">HR <small>/min</small> <span class="heart off" data-r="heart">♥</span></div><div class="val" data-r="hr">--</div><div class="aux"><span>120/50</span><span data-r="hrsrc">ECG</span></div></div>
+        <div class="nb sp" data-r="nbSp"><div class="lb">SpO₂ <small>%</small></div><div class="val" data-r="spo2">--</div><div class="aux"><span>PR <b data-r="pr">--</b></span><span>90</span></div></div>
+        <div class="nb np" data-r="nbNp"><div class="lb">NBP <small>mmHg</small></div><div class="val" data-r="nbp">---/---</div><div class="aux"><span data-r="map">(---)</span><span data-r="nbpt"></span></div></div>
+        <div class="nb co" data-r="nbCo"><div class="lb">EtCO₂ <small>mmHg</small></div><div class="val" data-r="etco2">--</div><div class="aux"><span>awRR <b data-r="awrr">--</b></span></div></div>
+        <div class="nb tp" data-r="nbTp"><div class="lb">Temp <small>°C</small></div><div class="val" data-r="temp">--</div><div class="aux"><span>T1</span></div></div>
+      </div>
+      <div class="m-waves">
+        <div class="wv ecg" data-r="wEcg"><div class="wl" style="color:var(--ecg)"><span>II</span><small>x1.0</small><small>25 mm/s</small><small data-r="syncLbl"></small></div><canvas></canvas><div class="over" data-r="ecgOver" style="color:var(--inop)"></div></div>
+        <div class="wv" data-r="wSp"><div class="wl" style="color:var(--spo2)"><span>Pleth</span></div><canvas></canvas><div class="over" data-r="spOver" style="color:var(--inop)"></div></div>
+        <div class="wv" data-r="wCo"><div class="wl" style="color:var(--co2)"><span>CO₂</span><small>0–50 mmHg</small></div><canvas></canvas></div>
+      </div>
+      <div class="m-bot"><span class="mode" data-r="mode">Monitor</span><div class="st" data-r="st"></div><span class="cnt" data-r="cnt"></span></div>
+    </div>`;
+    this.r = {}; root.querySelectorAll('[data-r]').forEach(el => this.r[el.dataset.r] = el);
+    this.ch = [
+      { key: 'ecg', wrap: this.r.wEcg, color: '#33ff66', lo: -1.05, hi: 1.55, sweep: 6, f: (t) => this.eng.ecg(t) },
+      { key: 'sp', wrap: this.r.wSp, color: '#29d3ff', lo: -0.1, hi: 1.5, sweep: 6, f: (t) => this.eng.pleth(t) },
+      { key: 'co', wrap: this.r.wCo, color: '#ffd23f', lo: -2, hi: 52, sweep: 12, f: (t) => this.eng.co2(t) },
+    ];
+    this.ch.forEach(c => { c.cv = c.wrap.querySelector('canvas'); c.ctx = c.cv.getContext('2d'); c.w = 0; });
+    this.lastNum = 0; this.alarmAt = 0; this.alarmKey = ''; this.lastBeepQ = -9; this.heartT = 0; this.readyT = 0;
+    this.prevLay = '';
+    new ResizeObserver(() => this.layout()).observe(root);
+    setTimeout(() => this.layout(), 50);
+  }
+  layout() {
+    this.ch.forEach(c => {
+      if (c.wrap.offsetParent === null) { c.w = 0; return; }
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), w = c.wrap.clientWidth, h = c.wrap.clientHeight;
+      if (!w || !h) return;
+      c.cv.width = Math.round(w * dpr); c.cv.height = Math.round(h * dpr);
+      c.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); c.w = w; c.h = h; c.x = 0; c.lt = now(); c.py = null;
+      c.ctx.clearRect(0, 0, w, h);
+    });
+  }
+  y(c, v) { const top = c.h * 0.16, bot = c.h * 0.94; return bot - (clamp(v, c.lo, c.hi) - c.lo) / (c.hi - c.lo) * (bot - top); }
+  draw(t) {
+    for (const c of this.ch) {
+      if (!c.w) continue;
+      let t0 = c.lt; if (t - t0 > 1 || t0 > t) t0 = t - 0.02;
+      const step = 1 / 250, pps = c.w / c.sweep, ctx = c.ctx;
+      ctx.lineWidth = this.mini ? 1.4 : 2.2; ctx.strokeStyle = c.color; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      let x = c.x, py = c.py, moved = false;
+      if (py != null) { ctx.moveTo(x, py); moved = true; }
+      for (let tt = t0 + step; tt <= t; tt += step) {
+        let nx = x + step * pps;
+        if (nx >= c.w) { if (moved) ctx.stroke(); ctx.clearRect(0, 0, 14, c.h); nx -= c.w; ctx.beginPath(); py = null; moved = false; }
+        const ny = this.y(c, c.f(tt));
+        if (py == null) { ctx.moveTo(nx, ny); moved = true; } else ctx.lineTo(nx, ny);
+        x = nx; py = ny; c.lt = tt;
+      }
+      if (moved) ctx.stroke();
+      // erase bar
+      const gap = Math.max(10, c.w * 0.02);
+      ctx.clearRect(x + 1.5, 0, gap, c.h);
+      if (x + 1.5 + gap > c.w) ctx.clearRect(0, 0, x + 1.5 + gap - c.w, c.h);
+      // markers (pacer spikes / sync) บน ECG
+      if (c.key === 'ecg' && !this.eng.live.show.leadsOff) {
+        const sync = this.eng.live.dev.mode === 'defib' && this.eng.live.dev.sync;
+        for (const e of this.eng.ev) {
+          if (e.t <= c.mk || e.t > c.lt) continue;
+          const ex = (x - (c.lt - e.t) * pps + c.w) % c.w;
+          if (e.type === 's') { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = this.mini ? 1 : 2; ctx.beginPath(); ctx.moveTo(ex, c.h * 0.2); ctx.lineTo(ex, c.h * 0.9); ctx.stroke(); }
+          if (e.type === 'q' && sync) { ctx.fillStyle = '#ffffff'; const yy = c.h * 0.24, s = this.mini ? 4 : 7; ctx.beginPath(); ctx.moveTo(ex - s, yy - s); ctx.lineTo(ex + s, yy - s); ctx.lineTo(ex, yy + s * 0.6); ctx.fill(); }
+        }
+        c.mk = c.lt;
+      }
+      c.x = x; c.py = py;
+    }
+  }
+  numbers(t) {
+    const L = this.eng.live, sh = L.show, st = L.state, dev = L.dev, e = this.eng, r = this.r;
+    // show / hide sections
+    const lay = [sh.ecg, sh.spo2, sh.nbp, sh.co2, sh.temp].join('');
+    if (lay !== this.prevLay) {
+      this.prevLay = lay;
+      r.nbHr.classList.toggle('hide', !sh.ecg); r.wEcg.classList.toggle('hide', !sh.ecg);
+      r.nbSp.classList.toggle('hide', !sh.spo2); r.wSp.classList.toggle('hide', !sh.spo2);
+      r.nbNp.classList.toggle('hide', !sh.nbp);
+      r.nbCo.classList.toggle('hide', !sh.co2); r.wCo.classList.toggle('hide', !sh.co2);
+      r.nbTp.classList.toggle('hide', !sh.temp);
+      setTimeout(() => this.layout(), 30);
+    }
+    const perf = e.perfusing(), hr = e.hrValue();
+    r.hr.textContent = hr == null ? '-?-' : String(hr);
+    r.hrsrc.textContent = e.vsrcPace() ? 'PACED' : 'ECG';
+    r.ecgOver.textContent = sh.leadsOff ? 'ECG LEADS OFF' : '';
+    const spo2 = perf ? Math.round(e.cur.spo2) : null;
+    r.spo2.textContent = spo2 == null ? '-?-' : String(spo2);
+    r.pr.textContent = perf && hr != null ? String(hr) : '--';
+    r.spOver.textContent = perf ? '' : 'SpO2 NON-PULSATILE';
+    const cpr = L.cpr.on, E = cpr ? Number(L.cpr.etco2) : e.cur.etco2, rr = cpr ? 10 : e.cur.rr;
+    r.etco2.textContent = rr > 0.5 && E > 0 ? String(Math.round(E)) : '--';
+    r.awrr.textContent = rr > 0.5 ? String(Math.round(rr)) : '--';
+    r.temp.textContent = e.cur.temp.toFixed(1);
+    r.clock.textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    r.syncLbl.textContent = dev.mode === 'defib' && dev.sync ? 'SYNC' : '';
+    // NIBP
+    const nb = L.cmd.nibp;
+    if (nb && nb.at) {
+      const el = t - nb.at / 1000;
+      if (el < 0 || el < 14) { const cuff = Math.round(clamp(175 - Math.max(el, 0) * 10, 30, 175)); r.nbp.textContent = '···'; r.map.textContent = 'Cuff ' + cuff; r.nbpt.textContent = 'measuring'; }
+      else if (!nb.ok) { r.nbp.textContent = '---/---'; r.map.textContent = 'ไม่พบชีพจร'; r.nbpt.textContent = new Date(nb.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+      else { r.nbp.textContent = nb.sys + '/' + nb.dia; r.map.textContent = '(' + Math.round((nb.sys + 2 * nb.dia) / 3) + ')'; r.nbpt.textContent = new Date(nb.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+    } else { r.nbp.textContent = '---/---'; r.map.textContent = '(---)'; r.nbpt.textContent = ''; }
+    // device bar
+    const m = dev.mode;
+    r.mode.textContent = m === 'pacer' ? 'Pacer' : m === 'defib' ? 'Manual Defib' : 'Monitor';
+    r.mode.className = 'mode ' + (m === 'monitor' ? '' : m);
+    let html = '';
+    if (m === 'pacer') html = `<span>Rate <b>${dev.paceRate}</b> ppm</span><span>Output <b>${dev.paceMa}</b> mA</span><span>${dev.paceMode === 'fixed' ? 'Fixed' : 'Demand'}</span><span class="pz">${dev.pacing ? '● PACING' : 'Pacer paused'}</span>`;
+    if (m === 'defib') {
+      html = `<span>Energy <b>${dev.energy}</b> J</span>${dev.sync ? '<span class="pz">SYNC ON</span>' : ''}`;
+      const ch = L.cmd.charge, sk = L.cmd.shock, ds = L.cmd.disarm;
+      const chAt = ch && ch.at ? ch.at / 1000 : 0, used = (sk && sk.at / 1000 > chAt) || (ds && ds.at / 1000 > chAt);
+      if (chAt && !used && t - chAt < 3) html += `<span class="chg">Charging ${ch.j} J <span class="bar"><i style="width:${clamp((t - chAt) / 3 * 100, 0, 100)}%"></i></span></span>`;
+      else if (chAt && !used && t - chAt < 120) { html += `<span class="ready">Charged ${ch.j} J · press Shock</span>`; if (this.sound && t - this.readyT > 1.3) { this.readyT = t; Snd.ready(); } }
+    }
+    if (e.msg && t < e.msgUntil) html += `<span class="shk">${e.msg}</span>`;
+    if (L.cpr.on) html += `<span style="color:#9ef">CPR</span>`;
+    r.st.innerHTML = html;
+    r.cnt.textContent = dev.shocks ? 'Shocks: ' + dev.shocks : '';
+    // alarms
+    const al = this.alarms(perf, hr, spo2, nb);
+    const sil = L.cmd.silence && L.cmd.silence.at ? L.cmd.silence.at / 1000 + 120 - t : 0;
+    r.paused.textContent = sil > 0 && al.length ? '🔕 ' + mmss(sil) : '';
+    const top = al[0];
+    r.alarm.className = 'alarm ' + (top ? top.p : '');
+    r.alarm.textContent = top ? (top.p === 'red' ? '*** ' : top.p === 'yel' ? '** ' : '') + top.txt : '';
+    ['nbHr', 'nbSp', 'nbNp'].forEach(k => r[k].classList.remove('al-red', 'al-yel'));
+    al.forEach(a => { if (a.box && a.p !== 'inop') r[a.box].classList.add(a.p === 'red' ? 'al-red' : 'al-yel'); });
+    if (this.sound && top && sil <= 0) {
+      const key = top.p + top.txt, gap = top.p === 'red' ? 6 : top.p === 'yel' ? 16 : 30;
+      if (key !== this.alarmKey || t - this.alarmAt > gap) { this.alarmKey = key; this.alarmAt = t; top.p === 'red' ? Snd.red() : top.p === 'yel' ? Snd.yel() : Snd.inop(); }
+    }
+    if (!top) this.alarmKey = '';
+  }
+  alarms(perf, hr, spo2, nb) {
+    const L = this.eng.live, sh = L.show, out = [], k = this.eng.kind;
+    if (!sh.alarms) return out;
+    if (sh.ecg) {
+      if (sh.leadsOff) out.push({ p: 'inop', txt: 'ECG LEADS OFF' });
+      else if (k === 'vf' || k === 'tdp') out.push({ p: 'red', txt: 'VFIB/VTACH', box: 'nbHr' });
+      else if (hr === 0) out.push({ p: 'red', txt: 'ASYSTOLE', box: 'nbHr' });
+      else if (this.eng.isVent() && hr >= 100) out.push({ p: 'red', txt: 'VTACH', box: 'nbHr' });
+      else if (hr != null && hr < 40) out.push({ p: 'red', txt: 'EXTREME BRADY', box: 'nbHr' });
+      else if (hr != null && hr > 160) out.push({ p: 'red', txt: 'EXTREME TACHY', box: 'nbHr' });
+      else if (hr != null && hr < 50) out.push({ p: 'yel', txt: 'HR LOW ' + hr + ' < 50', box: 'nbHr' });
+      else if (hr != null && hr > 120) out.push({ p: 'yel', txt: 'HR HIGH ' + hr + ' > 120', box: 'nbHr' });
+    }
+    if (sh.spo2) {
+      if (spo2 != null && spo2 < 85) out.push({ p: 'red', txt: 'DESAT ' + spo2, box: 'nbSp' });
+      else if (spo2 != null && spo2 < 90) out.push({ p: 'yel', txt: 'SpO2 LOW ' + spo2 + ' < 90', box: 'nbSp' });
+      else if (spo2 == null) out.push({ p: 'inop', txt: 'SpO2 NON-PULSATILE' });
+    }
+    if (sh.nbp && nb && nb.ok && now() - nb.at / 1000 > 14 && nb.sys < 90) out.push({ p: 'yel', txt: 'NBP SYS LOW ' + nb.sys + ' < 90', box: 'nbNp' });
+    const rank = { red: 0, yel: 1, inop: 2 };
+    return out.sort((a, b) => rank[a.p] - rank[b.p]);
+  }
+  frame(t) {
+    this.draw(t);
+    // heart / beep on QRS
+    const q = this.eng.ev.filter(e => e.type === 'q' && e.t <= t && e.t > this.lastBeepQ).pop();
+    if (q) {
+      this.lastBeepQ = q.t; this.heartT = t;
+      const L = this.eng.live;
+      if (this.sound && L.show.beep && L.show.ecg && !L.show.leadsOff) Snd.beep(this.eng.perfusing() && L.show.spo2 ? this.eng.cur.spo2 : null);
+    }
+    this.r.heart.classList.toggle('off', t - this.heartT > 0.18);
+    if (t - this.lastNum > 0.25) { this.lastNum = t; this.numbers(t); }
+  }
+}
+
+/* ======================================================================
+   FIREBASE
+   ====================================================================== */
+let db = null, connected = false;
+function fbInit() {
+  try {
+    const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(window.FIREBASE_CONFIG);
+    db = firebase.database(app);
+    db.ref('.info/connected').on('value', s => { connected = s.val() === true; const d = $('cDot'); if (d) d.classList.toggle('on', connected); });
+  } catch (e) { console.warn('firebase', e); }
+}
+const ref = (p) => db.ref('portal/acls/' + p);
+const TS = () => firebase.database.ServerValue.TIMESTAMP;
+
+/* ======================================================================
+   MONITOR (ผู้เล่น)
+   ====================================================================== */
+function startMonitor(code) {
+  $('join').classList.add('hide');
+  const root = $('monRoot'); root.classList.remove('hide');
+  const eng = new Engine(), view = new MonitorView(root, eng, { sound: true });
+  const mon = root.querySelector('.mon');
+  const wait = document.createElement('div'); wait.className = 'wait'; wait.innerHTML = '<div>ห้อง ' + code + '</div><div style="font-size:2.2vh">รอผู้ควบคุมเปิดห้อง…</div>'; mon.appendChild(wait);
+  const tap = document.createElement('div'); tap.className = 'tapgo'; tap.innerHTML = '<b>แตะเพื่อเริ่ม</b><div>เปิดเสียง และเต็มจอ</div><div style="font-size:2vh;color:#888">ห้อง ' + code + ' · แตะค้างมุมขวาบน 2 วินาทีเพื่อเปลี่ยนห้อง</div>'; mon.appendChild(tap);
+  tap.addEventListener('click', () => {
+    Snd.init(); if (Snd.ctx && Snd.ctx.resume) Snd.ctx.resume();
+    const el = document.documentElement; try { (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el); } catch (e) {}
+    try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
+    tap.remove(); setTimeout(() => view.layout(), 300);
+  });
+  const corner = document.createElement('div'); corner.className = 'corner'; mon.appendChild(corner);
+  let hold = null;
+  const down = () => { hold = setTimeout(() => { lsSet('acls_room_mon', ''); location.search = '?r=mon'; }, 2000); };
+  const up = () => clearTimeout(hold);
+  corner.addEventListener('pointerdown', down); corner.addEventListener('pointerup', up); corner.addEventListener('pointerleave', up);
+  let lastCharge = null, lastShk = null;
+  if (db) ref('rooms/' + code + '/live').on('value', s => {
+    const v = s.val();
+    wait.style.display = v ? 'none' : 'flex';
+    const live = normLive(v);
+    Snd.vol = Number(live.show.vol);
+    eng.setLive(live);
+    const ch = live.cmd.charge;
+    const chId = ch && ch.id ? ch.id : '';
+    if (lastCharge === null) lastCharge = chId; else if (chId && chId !== lastCharge) { lastCharge = chId; if (now() - ch.at / 1000 < 3) Snd.charge(); }
+    const sk = live.cmd.shock, skId = sk && sk.id ? sk.id : '';
+    if (lastShk === null) lastShk = skId; else if (skId && skId !== lastShk) { lastShk = skId; if (sk.delivered && now() - sk.at / 1000 < 4) setTimeout(() => Snd.shock(), Math.max(0, (eng.shockAt - now()) * 1000)); }
+  });
+  const loop = () => { const t = now(); eng.tick(t); view.frame(t); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+function showJoin() {
+  $('join').classList.remove('hide');
+  let code = '';
+  const keys = $('keys'), show = () => $('jcode').textContent = code.padEnd(4, '·');
+  ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(k => {
+    const b = document.createElement('button'); b.textContent = k; if (k === '✓') b.className = 'go';
+    b.onclick = () => {
+      if (k === '⌫') code = code.slice(0, -1);
+      else if (k === '✓') { if (code.length === 4) { lsSet('acls_room_mon', code); startMonitor(code); } return; }
+      else if (code.length < 4) code += k;
+      show(); if (code.length === 4 && k !== '⌫') { /* รอกด ✓ */ }
+    };
+    keys.appendChild(b);
+  });
+  show();
+}
+
+/* ======================================================================
+   CONTROLLER (ผู้คุมเกม)
+   ====================================================================== */
+const C = { code: '', live: normLive(null), log: [], scen: {}, sel: '', eng: null, view: null, editing: null, autoTimer: null };
+function cRef(p) { return ref('rooms/' + C.code + '/live' + (p ? '/' + p : '')); }
+function cUpdate(path, obj) { if (!db) return; cRef(path).update(obj); }
+function addLog(txt, k) { if (!db) return; ref('rooms/' + C.code + '/log').push({ at: TS(), txt, k: k || '' }); ensureStarted(); }
+function ensureStarted() { if (!C.live.session.startAt) cUpdate('session', { startAt: TS() }); }
+const fmtLogTime = (at) => { const s0 = C.live.session.startAt; return s0 ? mmss((at - s0) / 1000) : new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+
+function startController() {
+  $('ctl').classList.remove('hide');
+  let code = lsGet('acls_room_ctl', '');
+  if (!/^\d{4}$/.test(code)) { code = String(1000 + Math.floor(Math.random() * 9000)); lsSet('acls_room_ctl', code); }
+  C.code = code; $('cRoom').textContent = code;
+  C.eng = new Engine(); C.view = new MonitorView($('prevRoot'), C.eng, { mini: true, sound: false });
+  buildControls();
+  if (db) {
+    cRef().once('value', s => { if (!s.val()) cRef().set(DEF_LIVE()); });
+    cRef().on('value', s => { C.live = normLive(s.val()); C.eng.setLive(C.live); renderCtl(); });
+    ref('rooms/' + code + '/log').limitToLast(300).on('value', s => { const v = s.val() || {}; C.log = Object.keys(v).map(k => Object.assign({ id: k }, v[k])).sort((a, b) => a.at - b.at); renderLog(); });
+    ref('scenarios').on('value', s => { C.scen = s.val() || {}; renderScen(); });
+  }
+  const loop = () => { const t = now(); C.eng.tick(t); C.view.frame(t); tickCtl(t); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+  try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
+}
+function DEF_LIVE() { return { state: DEF.state, show: DEF.show, dev: DEF.dev, cpr: DEF.cpr, session: { startAt: 0, sc: '', step: -1 } }; }
+
+function buildControls() {
+  // rhythms
+  const rg = $('cRhy');
+  RHY_ORDER.forEach(id => {
+    const R = RHY[id], b = document.createElement('button'); b.className = 'btn'; b.dataset.id = id;
+    b.innerHTML = R.name + (R.sub ? '<small>' + R.sub + '</small>' : R.hr ? '<small>HR ' + R.hr + '</small>' : '<small>ไม่มีชีพจร</small>');
+    b.onclick = () => setRhythm(id, true); rg.appendChild(b);
+  });
+  const pea = document.createElement('button'); pea.className = 'btn'; pea.innerHTML = 'PEA<small>sinus ไม่มีชีพจร</small>';
+  pea.onclick = () => { cUpdate('state', { rhythm: 'nsr', pulse: false }); addLog('Rhythm → PEA', 'rh'); }; rg.appendChild(pea);
+  $('cPulse').onclick = () => { const p = !C.live.state.pulse; cUpdate('state', { pulse: p }); addLog(p ? 'คลำชีพจรได้' : 'ไม่มีชีพจร', 'rh'); };
+  // vitals
+  const vg = $('cVit');
+  VITALS.forEach(V => {
+    const d = document.createElement('div'); d.className = 'vt';
+    d.innerHTML = `<div class="t">${V.t} <i>${V.u}</i><b data-v="${V.k}">--</b></div><div class="ctl"><button data-d="-${V.st}">−</button><input type="range" min="${V.min}" max="${V.max}" step="${V.st}" data-k="${V.k}"><button data-d="${V.st}">+</button></div>`;
+    d.querySelectorAll('button').forEach(b => b.onclick = () => setVital(V.k, round(Number(C.live.state[V.k]) + Number(b.dataset.d), V.st)));
+    const rng = d.querySelector('input'); rng.oninput = () => { d.querySelector('b').textContent = fmtV(V.k, Number(rng.value)); };
+    rng.onchange = () => setVital(V.k, Number(rng.value));
+    vg.appendChild(d);
+  });
+  segBind('cRamp', v => cUpdate('state', { ramp: Number(v) }));
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s; cUpdate('state', { [k]: clamp(Number(C.live.state[k]) + Number(b.dataset.d), 0, 250) }); });
+  // device
+  segBind('cMode', v => {
+    const o = { mode: v }; if (v !== 'pacer') o.pacing = false;
+    cUpdate('dev', o); addLog('เครื่อง → ' + (v === 'pacer' ? 'Pacer' : v === 'defib' ? 'Manual Defib' : 'Monitor'), 'dev');
+  });
+  const en = $('cEnergy');
+  [2, 5, 10, 20, 50, 70, 100, 120, 150, 170, 200].forEach(j => { const b = document.createElement('button'); b.className = 'btn sm'; b.textContent = j; b.dataset.j = j; b.onclick = () => cUpdate('dev', { energy: j }); en.appendChild(b); });
+  $('cSync').onclick = () => { const s = !C.live.dev.sync; cUpdate('dev', { sync: s }); addLog('Sync ' + (s ? 'เปิด' : 'ปิด'), 'dev'); };
+  $('cCharge').onclick = () => { const j = C.live.dev.energy; db && cRef('cmd/charge').set({ id: String(Date.now()), at: TS(), j }); addLog('Charge ' + j + ' J', 'dev'); };
+  $('cDisarm').onclick = () => { db && cRef('cmd/disarm').set({ id: String(Date.now()), at: TS() }); addLog('Disarm', 'dev'); };
+  $('cShock').onclick = doShock;
+  document.querySelectorAll('.stepper [data-k]').forEach(b => b.onclick = () => {
+    const k = b.dataset.k, lim = k === 'paceRate' ? [30, 180] : [0, 200];
+    cUpdate('dev', { [k]: clamp(Number(C.live.dev[k]) + Number(b.dataset.d), lim[0], lim[1]) });
+  });
+  segBind('cPMode', v => cUpdate('dev', { paceMode: v }));
+  $('cPaceGo').onclick = () => {
+    const d = C.live.dev, on = !d.pacing;
+    cUpdate('dev', { pacing: on, mode: 'pacer' });
+    addLog(on ? `เริ่ม pacing ${d.paceRate} ppm ${d.paceMa} mA (${d.paceMode})` : 'หยุด pacing', 'pace');
+  };
+  // CPR / NIBP / alarms
+  $('cCpr').onclick = () => { const on = !C.live.cpr.on; cUpdate('cpr', { on, since: on ? TS() : 0 }); addLog(on ? 'เริ่มกด CPR' : 'หยุด CPR (ตรวจ rhythm)', 'cpr'); };
+  document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => cUpdate('cpr', { etco2: clamp(Number(C.live.cpr.etco2) + Number(b.dataset.c), 0, 60) }));
+  $('cNibp').onclick = measureNibp;
+  segBind('cNibpAuto', v => { cUpdate('session', { nibpAuto: Number(v) }); });
+  $('cSilence').onclick = () => { db && cRef('cmd/silence').set({ id: String(Date.now()), at: TS() }); addLog('พักเสียงเตือน 2 นาที', 'al'); };
+  // show toggles
+  const sg = $('cShow');
+  [['ecg', 'EKG / HR'], ['spo2', 'SpO2'], ['nbp', 'NIBP'], ['co2', 'EtCO2'], ['temp', 'Temp'], ['leadsOff', 'ECG leads off'], ['alarms', 'ระบบเตือน'], ['beep', 'เสียงบี๊บ QRS']].forEach(([k, t]) => {
+    const b = document.createElement('button'); b.className = 'btn'; b.dataset.k = k; b.textContent = t;
+    b.onclick = () => cUpdate('show', { [k]: !C.live.show[k] }); sg.appendChild(b);
+  });
+  $('cVol').onchange = (e) => cUpdate('show', { vol: Number(e.target.value) });
+  // drugs
+  const dg = $('cDrugs');
+  ['Epinephrine 1 mg', 'Amiodarone 300 mg', 'Amiodarone 150 mg', 'Lidocaine', 'Atropine 1 mg', 'Adenosine 6 mg', 'Adenosine 12 mg', 'MgSO4 2 g', 'Calcium', 'NaHCO3', 'Advanced airway', 'IV / IO', 'ROSC'].forEach(t => {
+    const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = () => { addLog(t, /Epinephrine/.test(t) ? 'epi' : 'drug'); toast('บันทึก: ' + t); }; dg.appendChild(b);
+  });
+  $('cNoteAdd').onclick = () => { const v = $('cNote').value.trim(); if (v) { addLog(v, 'note'); $('cNote').value = ''; } };
+  $('cCopyLog').onclick = () => {
+    const txt = 'ACLS Sim · ห้อง ' + C.code + '\n' + C.log.map(l => fmtLogTime(l.at) + '  ' + l.txt).join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('คัดลอก log แล้ว'), () => { prompt('คัดลอกข้อความนี้', txt); });
+  };
+  $('cNewCase').onclick = () => {
+    if (!confirm('เริ่มเคสใหม่? ล้าง log เวลาเคส และค่าเครื่องทั้งหมด')) return;
+    ref('rooms/' + C.code + '/log').remove();
+    cRef().update({ session: { startAt: 0, sc: C.live.session.sc || '', step: -1 }, dev: DEF.dev, cpr: DEF.cpr, cmd: {} });
+  };
+  $('cRoomNew').onclick = () => {
+    const v = prompt('รหัสห้องใหม่ (4 หลัก)', String(1000 + Math.floor(Math.random() * 9000)));
+    if (v && /^\d{4}$/.test(v)) { lsSet('acls_room_ctl', v); location.reload(); }
+  };
+  // scenarios
+  $('cScSel').onchange = (e) => { C.sel = e.target.value; lsSet('acls_sc', C.sel); renderScen(); };
+  $('cNext').onclick = () => { const sc = getScen(C.sel); if (!sc) return; const cur = C.live.session.sc === C.sel ? C.live.session.step : -1; if (cur + 1 < sc.steps.length) applyStep(C.sel, cur + 1); else toast('จบโจทย์แล้ว'); };
+  $('cScNew').onclick = () => openEditor({ id: '', name: 'โจทย์ใหม่', desc: '', steps: [stepFromLive('ขั้นที่ 1')] });
+  $('cScEdit').onclick = () => { const sc = getScen(C.sel); if (!sc) return; if (sc.preset) openEditor({ id: '', name: sc.name + ' (สำเนา)', desc: sc.desc, steps: JSON.parse(JSON.stringify(sc.steps)) }); else openEditor(JSON.parse(JSON.stringify(sc))); };
+  $('cAddStep').onclick = () => {
+    const sc = getScen(C.sel);
+    if (!sc || sc.preset) { openEditor({ id: '', name: 'โจทย์ใหม่', desc: '', steps: [stepFromLive('ขั้นที่ 1')] }); return; }
+    const steps = (sc.steps || []).concat([stepFromLive('ขั้นที่ ' + ((sc.steps || []).length + 1))]);
+    ref('scenarios/' + sc.id).update({ steps, updatedAt: TS() }); toast('เพิ่มขั้นแล้ว');
+  };
+  C.sel = lsGet('acls_sc', 'p1');
+}
+function round(v, st) { return st < 1 ? Math.round(v * 10) / 10 : Math.round(v); }
+function fmtV(k, v) { return k === 'temp' ? Number(v).toFixed(1) : String(Math.round(v)); }
+function segBind(id, fn) { $(id).querySelectorAll('button').forEach(b => b.onclick = () => fn(b.dataset.v)); }
+function segSet(id, v) { $(id).querySelectorAll('button').forEach(b => b.classList.toggle('on', String(b.dataset.v) === String(v))); }
+function setVital(k, v) { const V = VITALS.find(x => x.k === k); cUpdate('state', { [k]: clamp(v, V.min, V.max) }); }
+function setRhythm(id, withHr) {
+  const R = RHY[id], o = { rhythm: id, pulse: !R.nopulse };
+  if (withHr && R.hr) o.hr = R.hr;
+  cUpdate('state', o); addLog('Rhythm → ' + R.name, 'rh');
+}
+function stepFromLive(label) {
+  const s = C.live.state;
+  return { label, rhythm: s.rhythm, hr: s.hr, sys: s.sys, dia: s.dia, spo2: s.spo2, rr: s.rr, etco2: s.etco2, temp: s.temp, pulse: !!s.pulse, paceThr: s.paceThr, paceSys: s.paceSys, paceDia: s.paceDia, afterShock: -1, note: '' };
+}
+function getScen(id) {
+  const p = PRESETS.find(x => x.id === id); if (p) return Object.assign({ preset: true }, p);
+  const v = C.scen[id]; return v ? Object.assign({ id }, v, { steps: v.steps || [] }) : null;
+}
+function applyStep(scId, i) {
+  const sc = getScen(scId); if (!sc || !sc.steps[i]) return;
+  const st = sc.steps[i], o = {};
+  ['rhythm', 'hr', 'sys', 'dia', 'spo2', 'rr', 'etco2', 'temp', 'paceThr', 'paceSys', 'paceDia'].forEach(k => { if (st[k] !== undefined && st[k] !== '') o[k] = k === 'rhythm' ? st[k] : Number(st[k]); });
+  o.pulse = st.pulse !== false && !(RHY[st.rhythm] || {}).nopulse;
+  cUpdate('state', o); cUpdate('session', { sc: scId, step: i });
+  addLog('ขั้น ' + (i + 1) + ': ' + st.label + ' (' + (RHY[st.rhythm] || {}).name + ')', 'step');
+}
+function doShock() {
+  const d = C.live.dev, ch = C.live.cmd.charge; if (!ch) return;
+  const k = (RHY[C.live.state.rhythm] || {}).kind;
+  const delivered = !(d.sync && (k === 'vf' || k === 'tdp' || k === 'asys'));
+  db && cRef('cmd/shock').set({ id: String(Date.now()), at: TS(), j: ch.j, sync: !!d.sync, delivered });
+  if (delivered) { cUpdate('dev', { shocks: (Number(d.shocks) || 0) + 1 }); addLog('Shock ' + ch.j + ' J' + (d.sync ? ' (Sync)' : '') + ' · ครั้งที่ ' + ((Number(d.shocks) || 0) + 1), 'shock'); }
+  else { addLog('Sync shock ไม่ปล่อยพลังงาน (ไม่มี R wave)', 'shock'); return; }
+  // ขั้นต่อไปหลัง shock ตามโจทย์
+  const ss = C.live.session, sc = getScen(ss.sc);
+  if (sc && ss.step >= 0 && sc.steps[ss.step]) {
+    const nx = Number(sc.steps[ss.step].afterShock);
+    if (nx >= 0 && sc.steps[nx]) setTimeout(() => applyStep(ss.sc, nx), 1600);
+  }
+}
+function measureNibp() {
+  const e = C.eng, perf = e.perfusing();
+  const sys = Math.round(e.target('sys')), dia = Math.round(e.target('dia'));
+  const ok = perf && sys > 40;
+  db && cRef('cmd/nibp').set({ id: String(Date.now()), at: TS(), sys, dia, ok });
+  setTimeout(() => addLog(ok ? `NIBP ${sys}/${dia}` : 'NIBP วัดไม่ได้ (ไม่มีชีพจร)', 'nibp'), 14000);
+  ensureStarted();
+}
+let lastAuto = 0;
+function tickCtl(t) {
+  if (t - (tickCtl._t || 0) < 0.25) return; tickCtl._t = t;
+  const L = C.live;
+  $('cTimer').textContent = L.session.startAt ? mmss(t - L.session.startAt / 1000) : '00:00';
+  // CPR timer
+  const el = $('cCprT');
+  if (L.cpr.on && L.cpr.since) { const s = t - L.cpr.since / 1000, rem = 120 - (s % 120); el.textContent = mmss(rem); el.classList.toggle('due', rem < 10 || s >= 120 && s % 120 < 3); }
+  else { el.textContent = '--:--'; el.classList.remove('due'); }
+  // charge → shock button
+  const ch = L.cmd.charge, sk = L.cmd.shock, ds = L.cmd.disarm;
+  const chAt = ch && ch.at ? ch.at / 1000 : 0, used = (sk && sk.at / 1000 > chAt) || (ds && ds.at / 1000 > chAt);
+  const ready = L.dev.mode === 'defib' && chAt && !used && t - chAt >= 3 && t - chAt < 120;
+  $('cShock').disabled = !ready;
+  $('cShock').textContent = ready ? 'Shock ' + ch.j + ' J' : (chAt && !used && t - chAt < 3 ? 'Charging…' : 'Shock');
+  // epi timer
+  const epi = C.log.filter(l => l.k === 'epi').pop();
+  $('cEpiInfo').textContent = epi ? 'Epinephrine ล่าสุด ' + mmss(t - epi.at / 1000) + ' ที่แล้ว' : '';
+  // auto NIBP
+  const iv = Number(L.session.nibpAuto) || 0;
+  if (iv) { const last = L.cmd.nibp && L.cmd.nibp.at ? L.cmd.nibp.at / 1000 : 0; if (t - last > iv * 60 && t - lastAuto > 30) { lastAuto = t; measureNibp(); } }
+  // capture info
+  const cap = C.eng.capturing();
+  $('cCapInfo').textContent = L.dev.pacing ? (cap ? '✓ Capture (≥ ' + L.state.paceThr + ' mA)' : '✗ ยังไม่ capture (ต้อง ≥ ' + L.state.paceThr + ' mA)') : 'capture ที่ ≥ ' + L.state.paceThr + ' mA';
+}
+function renderCtl() {
+  const L = C.live, s = L.state, d = L.dev;
+  document.querySelectorAll('#cRhy .btn').forEach(b => b.classList.toggle('on', b.dataset.id === s.rhythm));
+  $('cRhName').textContent = (RHY[s.rhythm] || {}).name + (s.pulse && !(RHY[s.rhythm] || {}).nopulse ? '' : ' · ไม่มีชีพจร');
+  $('cPulse').textContent = 'ชีพจร: ' + (s.pulse ? 'มี' : 'ไม่มี'); $('cPulse').classList.toggle('warn', !s.pulse);
+  VITALS.forEach(V => {
+    const b = document.querySelector(`#cVit b[data-v="${V.k}"]`), r = document.querySelector(`#cVit input[data-k="${V.k}"]`);
+    if (document.activeElement !== r) { r.value = s[V.k]; b.textContent = fmtV(V.k, s[V.k]); }
+  });
+  segSet('cRamp', s.ramp || 0);
+  $('cThr').textContent = s.paceThr; $('cPSys').textContent = s.paceSys; $('cPDia').textContent = s.paceDia;
+  segSet('cMode', d.mode);
+  $('cDefib').classList.toggle('hide', d.mode !== 'defib'); $('cPacer').classList.toggle('hide', d.mode !== 'pacer');
+  $('cEnergy').querySelectorAll('button').forEach(b => b.classList.toggle('on', Number(b.dataset.j) === Number(d.energy)));
+  $('cSync').textContent = 'Sync: ' + (d.sync ? 'เปิด' : 'ปิด'); $('cSync').classList.toggle('on', !!d.sync);
+  $('cPR').textContent = d.paceRate; $('cPM').textContent = d.paceMa; segSet('cPMode', d.paceMode);
+  $('cPaceGo').textContent = d.pacing ? '■ Stop pacing' : '▶ Start pacing'; $('cPaceGo').classList.toggle('on', !!d.pacing);
+  $('cDevSt').textContent = d.shocks ? 'Shock แล้ว ' + d.shocks + ' ครั้ง' : '';
+  $('cCpr').textContent = L.cpr.on ? '■ หยุด CPR' : '▶ เริ่มกด CPR'; $('cCpr').classList.toggle('on', !!L.cpr.on);
+  $('cCprCo2').textContent = L.cpr.etco2;
+  segSet('cNibpAuto', L.session.nibpAuto || 0);
+  document.querySelectorAll('#cShow .btn').forEach(b => b.classList.toggle('on', !!L.show[b.dataset.k]));
+  if (document.activeElement !== $('cVol')) $('cVol').value = L.show.vol;
+  renderScen();
+}
+function renderScen() {
+  const sel = $('cScSel'); if (!sel) return;
+  const opts = PRESETS.map(p => `<option value="${p.id}">⭐ ${esc(p.name)}</option>`).concat(Object.keys(C.scen).sort((a, b) => (C.scen[b].updatedAt || 0) - (C.scen[a].updatedAt || 0)).map(id => `<option value="${id}">${esc(C.scen[id].name || 'ไม่มีชื่อ')}</option>`)).join('');
+  if (sel._o !== opts) { sel.innerHTML = opts; sel._o = opts; }
+  if (!getScen(C.sel)) C.sel = 'p1';
+  sel.value = C.sel;
+  const sc = getScen(C.sel), cur = C.live.session.sc === C.sel ? C.live.session.step : -1;
+  $('cScInfo').textContent = sc ? (sc.preset ? 'โจทย์ตัวอย่าง' : 'โจทย์ที่บันทึก') + ' · ' + sc.steps.length + ' ขั้น' : '';
+  $('cScEdit').textContent = sc && sc.preset ? 'คัดลอกไปแก้' : 'แก้ไข';
+  const wrap = $('cSteps');
+  const html = sc ? sc.steps.map((st, i) => {
+    const R = RHY[st.rhythm] || {}, pulse = st.pulse !== false && !R.nopulse;
+    const vit = pulse ? `HR ${st.hr} · BP ${st.sys}/${st.dia} · SpO2 ${st.spo2}` : 'ไม่มีชีพจร';
+    const as = Number(st.afterShock) >= 0 ? ` · หลัง shock → ขั้น ${Number(st.afterShock) + 1}` : '';
+    return `<div class="stp ${i === cur ? 'cur' : ''}" data-i="${i}"><div class="n">${i + 1}</div><div class="d"><b>${esc(st.label || '')}</b><span>${esc(R.name || st.rhythm)} · ${vit}${as}</span>${st.note ? `<div class="note">${esc(st.note)}</div>` : ''}</div><button class="btn sm ${i === cur ? 'pri' : ''}">ใช้ขั้นนี้</button></div>`;
+  }).join('') : '';
+  if (wrap._h !== html) { wrap.innerHTML = html; wrap._h = html; wrap.querySelectorAll('.stp button').forEach(b => b.onclick = () => applyStep(C.sel, Number(b.closest('.stp').dataset.i))); }
+}
+function renderLog() {
+  $('cLog').innerHTML = C.log.slice().reverse().map(l => `<div><b>${fmtLogTime(l.at)}</b><span>${esc(l.txt)}</span></div>`).join('') || '<div style="color:#94a3b8">ยังไม่มีเหตุการณ์</div>';
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+/* ---------------- scenario editor ---------------- */
+function openEditor(sc) {
+  C.editing = sc;
+  const m = document.createElement('div'); m.className = 'modal'; m.id = 'edModal';
+  m.innerHTML = `<div class="box"><h2>${sc.id ? 'แก้ไขโจทย์' : 'โจทย์ใหม่'}</h2>
+    <div class="ed-top"><input type="text" id="edName" style="flex:1;min-width:240px" placeholder="ชื่อโจทย์"><input type="text" id="edDesc" style="flex:2;min-width:240px" placeholder="คำอธิบาย (ไม่บังคับ)"></div>
+    <div id="edSteps" style="margin-top:12px"></div>
+    <div class="row" style="margin-top:6px"><button class="btn" id="edAdd">＋ เพิ่มขั้น (ใช้ค่าปัจจุบัน)</button><div style="flex:1"></div>
+    ${sc.id ? '<button class="btn warn" id="edDel">ลบโจทย์</button>' : ''}<button class="btn" id="edCancel">ยกเลิก</button><button class="btn pri" id="edSave">บันทึกโจทย์</button></div></div>`;
+  document.body.appendChild(m);
+  $('edName').value = sc.name || ''; $('edDesc').value = sc.desc || '';
+  renderEdSteps();
+  $('edAdd').onclick = () => { readEd(); C.editing.steps.push(stepFromLive('ขั้นที่ ' + (C.editing.steps.length + 1))); renderEdSteps(); };
+  $('edCancel').onclick = () => m.remove();
+  $('edSave').onclick = () => {
+    readEd(); const s = C.editing; if (!s.name.trim()) { toast('ใส่ชื่อโจทย์ก่อน'); return; }
+    const data = { name: s.name.trim(), desc: s.desc || '', steps: s.steps, updatedAt: TS() };
+    if (s.id) ref('scenarios/' + s.id).set(data); else { const k = ref('scenarios').push(data).key; C.sel = k; lsSet('acls_sc', k); }
+    m.remove(); toast('บันทึกโจทย์แล้ว');
+  };
+  if ($('edDel')) $('edDel').onclick = () => { if (confirm('ลบโจทย์ "' + sc.name + '" ?')) { ref('scenarios/' + sc.id).remove(); C.sel = 'p1'; m.remove(); } };
+}
+function renderEdSteps() {
+  const s = C.editing, w = $('edSteps');
+  const rOpts = RHY_ORDER.map(id => `<option value="${id}">${RHY[id].name}</option>`).join('');
+  w.innerHTML = s.steps.map((st, i) => {
+    const asOpts = '<option value="-1">— ไม่มี —</option>' + s.steps.map((x, j) => j === i ? '' : `<option value="${j}">ขั้น ${j + 1}</option>`).join('');
+    const num = (k, t) => `<label>${t}<input type="number" step="${k === 'temp' ? '0.1' : '1'}" data-f="${k}" value="${esc(st[k])}"></label>`;
+    return `<div class="ed-step" data-i="${i}">
+      <div class="ed-top"><b>ขั้น ${i + 1}</b><input type="text" data-f="label" value="${esc(st.label)}" style="flex:1;min-width:180px" placeholder="ชื่อขั้น"><button class="btn sm" data-a="live">ใช้ค่าปัจจุบัน</button><button class="btn sm" data-a="up">↑</button><button class="btn sm" data-a="dn">↓</button><button class="btn sm warn" data-a="del">ลบ</button></div>
+      <div class="g">
+        <label>Rhythm<select data-f="rhythm">${rOpts}</select></label>
+        <label>ชีพจร<select data-f="pulse"><option value="1">มี</option><option value="0">ไม่มี</option></select></label>
+        ${num('hr', 'HR')}${num('sys', 'SBP')}${num('dia', 'DBP')}${num('spo2', 'SpO2')}${num('rr', 'RR')}${num('etco2', 'EtCO2')}${num('temp', 'Temp')}
+        ${num('paceThr', 'Capture ≥ mA')}${num('paceSys', 'SBP เมื่อ pace')}${num('paceDia', 'DBP เมื่อ pace')}
+        <label>หลัง shock ไป<select data-f="afterShock">${asOpts}</select></label>
+      </div>
+      <input type="text" data-f="note" value="${esc(st.note)}" placeholder="โน้ตสำหรับผู้ควบคุม (ผู้เล่นไม่เห็น)" style="width:100%;margin-top:8px">
+    </div>`;
+  }).join('');
+  w.querySelectorAll('.ed-step').forEach(el => {
+    const i = Number(el.dataset.i), st = s.steps[i];
+    el.querySelector('[data-f="rhythm"]').value = st.rhythm;
+    el.querySelector('[data-f="pulse"]').value = st.pulse === false ? '0' : '1';
+    el.querySelector('[data-f="afterShock"]').value = String(st.afterShock == null ? -1 : st.afterShock);
+    el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      readEd(); const a = b.dataset.a, arr = s.steps;
+      if (a === 'del') arr.splice(i, 1);
+      if (a === 'up' && i > 0) [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]];
+      if (a === 'dn' && i < arr.length - 1) [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]];
+      if (a === 'live') arr[i] = Object.assign(stepFromLive(arr[i].label), { note: arr[i].note, afterShock: arr[i].afterShock });
+      renderEdSteps();
+    });
+  });
+}
+function readEd() {
+  const s = C.editing; s.name = $('edName').value; s.desc = $('edDesc').value;
+  $('edSteps').querySelectorAll('.ed-step').forEach(el => {
+    const st = s.steps[Number(el.dataset.i)];
+    el.querySelectorAll('[data-f]').forEach(f => {
+      const k = f.dataset.f; let v = f.value;
+      if (k === 'pulse') v = v === '1';
+      else if (k === 'afterShock') v = Number(v);
+      else if (!['label', 'note', 'rhythm'].includes(k)) v = v === '' ? 0 : Number(v);
+      st[k] = v;
+    });
+  });
+}
+
+/* ======================================================================
+   BOOT
+   ====================================================================== */
+(function boot() {
+  fbInit();
+  const q = new URLSearchParams(location.search), r = q.get('r'), room = q.get('room');
+  if (r === 'ctl') { if (room && /^\d{4}$/.test(room)) lsSet('acls_room_ctl', room); startController(); return; }
+  if (r === 'mon') {
+    const code = room && /^\d{4}$/.test(room) ? room : lsGet('acls_room_mon', '');
+    if (/^\d{4}$/.test(code)) startMonitor(code); else showJoin();
+    return;
+  }
+  $('landing').classList.remove('hide');
+  $('goMon').onclick = () => { location.search = '?r=mon'; };
+  $('goCtl').onclick = () => { location.search = '?r=ctl'; };
+})();
+</script>
+</body>
+</html>
