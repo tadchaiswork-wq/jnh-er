@@ -113,7 +113,9 @@ button{font-family:inherit;cursor:pointer}
 .mon .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#888;font-size:3vh;background:rgba(0,0,0,.85);z-index:20}
 .mon .tapgo{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(0,0,0,.9);color:#fff;font-size:3.4vh}
 .mon .tapgo b{font-family:Prompt,sans-serif;font-size:5vh;color:var(--ecg)}
-.mon .corner{position:absolute;right:0;top:0;width:60px;height:60px;z-index:25}
+.m-top .roomb{background:#262626;border:1px solid #4a4a4a;color:#e5e5e5;border-radius:8px;padding:.25em .9em;font:inherit;font-weight:700;cursor:pointer}
+.mon .rbtn{margin-top:1.5vh;background:#1f1f1f;border:1px solid #555;color:#fff;border-radius:12px;padding:1.2vh 3vh;font:600 2.4vh 'IBM Plex Sans Thai',sans-serif}
+#join .cancel{background:none;border:1px solid #444;color:#bbb;border-radius:12px;padding:12px 28px;font-size:18px}
 
 /* ============ CONTROLLER ============ */
 #ctl{min-height:100%;background:#f8fafc;padding:12px 14px 40px}
@@ -218,7 +220,7 @@ select,input[type=text],input[type=number],textarea{font-family:inherit;font-siz
   <h2>ใส่รหัสห้องจากจอผู้ควบคุม</h2>
   <div class="code" id="jcode"></div>
   <div class="keys" id="keys"></div>
-  <div class="hint">รหัส 4 หลัก แสดงอยู่มุมบนของจอผู้ควบคุม</div>
+  <div class="hint">รหัส 4 หลัก แสดงอยู่มุมบนของจอผู้ควบคุม · ครบ 4 หลักเข้าห้องทันที</div>
 </div>
 
 <!-- ================= MONITOR ================= -->
@@ -356,7 +358,7 @@ select,input[type=text],input[type=number],textarea{font-family:inherit;font-siz
      rooms/<code>/log  = รายการเหตุการณ์
      scenarios/<id>    = โจทย์ที่บันทึก
    ====================================================================== */
-const BUILD = '2026-12-26b';
+const BUILD = '2026-12-26c';
 const $ = (id) => document.getElementById(id);
 const now = () => Date.now() / 1000;           // time-sync.js ทำให้เป็นเวลากลาง
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -907,7 +909,11 @@ function startMonitor(code) {
   const eng = new Engine(), view = new MonitorView(root, eng, { sound: true });
   const mon = root.querySelector('.mon');
   const wait = document.createElement('div'); wait.className = 'wait'; wait.innerHTML = '<div>ห้อง ' + code + '</div><div style="font-size:2.2vh">รอผู้ควบคุมเปิดห้อง…</div>'; mon.appendChild(wait);
-  const tap = document.createElement('div'); tap.className = 'tapgo'; tap.innerHTML = '<b>แตะเพื่อเริ่ม</b><div>เปิดเสียง และเต็มจอ</div><div style="font-size:2vh;color:#888">ห้อง ' + code + ' · แตะค้างมุมขวาบน 2 วินาทีเพื่อเปลี่ยนห้อง</div>'; mon.appendChild(tap);
+  const tap = document.createElement('div'); tap.className = 'tapgo'; tap.innerHTML = '<b>แตะเพื่อเริ่ม</b><div>เปิดเสียง และเต็มจอ</div>'; mon.appendChild(tap);
+  const changeRoom = (ev) => { if (ev) ev.stopPropagation(); showJoin({ current: code, cancel: true }); };
+  [tap, wait].forEach(el => { const b = document.createElement('button'); b.className = 'rbtn'; b.textContent = 'ห้อง ' + code + ' · เปลี่ยนห้อง'; b.onclick = changeRoom; el.appendChild(b); });
+  const rb = document.createElement('button'); rb.className = 'roomb'; rb.textContent = 'ห้อง ' + code;
+  rb.onclick = changeRoom; mon.querySelector('.m-top .alarm').before(rb);
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
   if (isIOS && !standalone) {
@@ -921,11 +927,6 @@ function startMonitor(code) {
     try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
     tap.remove(); setTimeout(() => view.layout(), 300);
   });
-  const corner = document.createElement('div'); corner.className = 'corner'; mon.appendChild(corner);
-  let hold = null;
-  const down = () => { hold = setTimeout(() => { lsSet('acls_room_mon', ''); location.search = '?r=mon'; }, 2000); };
-  const up = () => clearTimeout(hold);
-  corner.addEventListener('pointerdown', down); corner.addEventListener('pointerup', up); corner.addEventListener('pointerleave', up);
   let lastCharge = null, lastShk = null;
   if (db) ref('rooms/' + code + '/live').on('value', s => {
     const v = s.val();
@@ -942,20 +943,30 @@ function startMonitor(code) {
   const loop = () => { const t = now(); eng.tick(t); view.frame(t); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }
-function showJoin() {
-  $('join').classList.remove('hide');
+function showJoin(opts) {
+  opts = opts || {};
+  const J = $('join'); J.classList.remove('hide');
   let code = '';
   const keys = $('keys'), show = () => $('jcode').textContent = code.padEnd(4, '·');
+  const go = () => {
+    lsSet('acls_room_mon', code);
+    if (opts.cancel) location.replace('?r=mon&room=' + code);   // จอทำงานอยู่ → โหลดใหม่เข้าห้องใหม่
+    else startMonitor(code);
+  };
+  keys.innerHTML = '';
   ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(k => {
     const b = document.createElement('button'); b.textContent = k; if (k === '✓') b.className = 'go';
     b.onclick = () => {
       if (k === '⌫') code = code.slice(0, -1);
-      else if (k === '✓') { if (code.length === 4) { lsSet('acls_room_mon', code); startMonitor(code); } return; }
+      else if (k === '✓') { if (code.length === 4) go(); return; }
       else if (code.length < 4) code += k;
-      show(); if (code.length === 4 && k !== '⌫') { /* รอกด ✓ */ }
+      show();
+      if (code.length === 4 && k !== '⌫') setTimeout(go, 250);          // ครบ 4 หลักเข้าห้องเลย
     };
     keys.appendChild(b);
   });
+  const old = J.querySelector('.cancel'); if (old) old.remove();
+  if (opts.cancel) { const c = document.createElement('button'); c.className = 'cancel'; c.textContent = 'ยกเลิก (อยู่ห้อง ' + opts.current + ')'; c.onclick = () => J.classList.add('hide'); J.appendChild(c); }
   show();
 }
 
