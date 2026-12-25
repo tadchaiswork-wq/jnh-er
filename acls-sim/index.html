@@ -358,7 +358,7 @@ select,input[type=text],input[type=number],textarea{font-family:inherit;font-siz
      rooms/<code>/log  = รายการเหตุการณ์
      scenarios/<id>    = โจทย์ที่บันทึก
    ====================================================================== */
-const BUILD = '2026-12-26d';
+const BUILD = '2026-12-26e';
 const $ = (id) => document.getElementById(id);
 const now = () => Date.now() / 1000;           // time-sync.js ทำให้เป็นเวลากลาง
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -704,7 +704,29 @@ const Snd = {
   yel() { [0, .22, .44].forEach(w => this.tone(640, 0.16, w, 0.25, 'square')); },
   inop() { this.tone(480, 0.25, 0, 0.18, 'triangle'); },
   charge() { if (!this.ctx) return; const c = this.ctx, o = c.createOscillator(), gn = c.createGain(), t0 = c.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(380, t0); o.frequency.linearRampToValueAtTime(1300, t0 + 3); gn.gain.value = 0.12 * this.vol; o.connect(gn); gn.connect(c.destination); o.start(t0); o.stop(t0 + 3); },
-  ready() { this.tone(1100, 0.18, 0, 0.22, 'square'); },
+  readyOsc: null,
+  readyOn() {                                   // charged: เสียงตี๊ดลากยาวต่อเนื่องจนกว่าจะ shock / disarm
+    if (!this.ctx || this.readyOsc) return;
+    const c = this.ctx, o = c.createOscillator(), gn = c.createGain(), t0 = c.currentTime;
+    o.type = 'sine'; o.frequency.value = 1050;
+    gn.gain.setValueAtTime(0.0001, t0); gn.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.22 * this.vol), t0 + 0.03);
+    o.connect(gn); gn.connect(c.destination); o.start(t0); this.readyOsc = { o, gn };
+  },
+  readyOff() {
+    if (!this.readyOsc || !this.ctx) { this.readyOsc = null; return; }
+    const { o, gn } = this.readyOsc, t0 = this.ctx.currentTime;
+    gn.gain.cancelScheduledValues(t0); gn.gain.setValueAtTime(gn.gain.value, t0); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+    o.stop(t0 + 0.07); this.readyOsc = null;
+  },
+  speakEn(text) {
+    try {
+      if (!('speechSynthesis' in window) || this.vol <= 0) return;
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.95; u.volume = clamp(this.vol * 1.4, 0, 1);
+      const v = speechSynthesis.getVoices().find(x => /^en(-|_)US/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang));
+      if (v) u.voice = v;
+      speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  },
   shock() { this.tone(90, 0.25, 0, 0.5, 'sawtooth'); },
 };
 
@@ -825,15 +847,16 @@ class MonitorView {
     const m = dev.mode;
     r.mode.textContent = m === 'pacer' ? 'Pacer' : m === 'defib' ? 'Manual Defib' : 'Monitor';
     r.mode.className = 'mode ' + (m === 'monitor' ? '' : m);
-    let html = '';
+    let html = '', charged = false;
     if (m === 'pacer') html = `<span>Rate <b>${dev.paceRate}</b> ppm</span><span>Output <b>${dev.paceMa}</b> mA</span><span>${dev.paceMode === 'fixed' ? 'Fixed' : 'Demand'}</span><span class="pz">${dev.pacing ? '● PACING' : 'Pacer paused'}</span>`;
     if (m === 'defib') {
       html = `<span>Energy <b>${dev.energy}</b> J</span>${dev.sync ? '<span class="pz">SYNC ON</span>' : ''}`;
       const ch = L.cmd.charge, sk = L.cmd.shock, ds = L.cmd.disarm;
       const chAt = ch && ch.at ? ch.at / 1000 : 0, used = (sk && sk.at / 1000 > chAt) || (ds && ds.at / 1000 > chAt);
       if (chAt && !used && t - chAt < 3) html += `<span class="chg">Charging ${ch.j} J <span class="bar"><i style="width:${clamp((t - chAt) / 3 * 100, 0, 100)}%"></i></span></span>`;
-      else if (chAt && !used && t - chAt < 120) { html += `<span class="ready">Charged ${ch.j} J · press Shock</span>`; if (this.sound && t - this.readyT > 1.3) { this.readyT = t; Snd.ready(); } }
+      else if (chAt && !used && t - chAt < 60) { html += `<span class="ready">Charged ${ch.j} J · press Shock</span>`; charged = true; }
     }
+    if (this.sound) { if (charged && !Snd.readyOsc) Snd.readyOn(); else if (!charged && Snd.readyOsc) Snd.readyOff(); }
     if (e.msg && t < e.msgUntil) html += `<span class="shk">${e.msg}</span>`;
     if (L.cpr.on) html += `<span style="color:#9ef">CPR</span>`;
     r.st.innerHTML = html;
@@ -928,17 +951,21 @@ function startMonitor(code) {
   }
   tap.addEventListener('click', () => {
     Snd.init(); if (Snd.ctx && Snd.ctx.resume) Snd.ctx.resume();
+    try { if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {}   // ปลดล็อกเสียงพูด (iOS)
     const el = document.documentElement; try { (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el); } catch (e) {}
     try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => {}); } catch (e) {}
     tap.remove(); setTimeout(() => view.layout(), 300);
   });
-  let lastCharge = null, lastShk = null;
+  let lastCharge = null, lastShk = null, lastSync = null;
   if (db) ref('rooms/' + code + '/live').on('value', s => {
     const v = s.val();
     wait.style.display = v ? 'none' : 'flex';
     const live = normLive(v);
     Snd.vol = Number(live.show.vol);
     eng.setLive(live);
+    const syncOn = live.dev.mode === 'defib' && !!live.dev.sync;
+    if (lastSync !== null && syncOn && !lastSync) Snd.speakEn('Synchronized cardioversion');
+    lastSync = syncOn;
     const ch = live.cmd.charge;
     const chId = ch && ch.id ? ch.id : '';
     if (lastCharge === null) lastCharge = chId; else if (chId && chId !== lastCharge) { lastCharge = chId; if (now() - ch.at / 1000 < 3) Snd.charge(); }
@@ -1166,7 +1193,7 @@ function tickCtl(t) {
   // charge → shock button
   const ch = L.cmd.charge, sk = L.cmd.shock, ds = L.cmd.disarm;
   const chAt = ch && ch.at ? ch.at / 1000 : 0, used = (sk && sk.at / 1000 > chAt) || (ds && ds.at / 1000 > chAt);
-  const ready = L.dev.mode === 'defib' && chAt && !used && t - chAt >= 3 && t - chAt < 120;
+  const ready = L.dev.mode === 'defib' && chAt && !used && t - chAt >= 3 && t - chAt < 60;
   $('cShock').disabled = !ready;
   $('cShock').textContent = ready ? 'Shock ' + ch.j + ' J' : (chAt && !used && t - chAt < 3 ? 'Charging…' : 'Shock');
   // epi timer
