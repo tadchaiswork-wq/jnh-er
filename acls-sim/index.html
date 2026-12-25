@@ -144,12 +144,20 @@ button{font-family:inherit;cursor:pointer}
 .btn.charge{background:#facc15;border-color:#eab308;color:#422006}
 .btn.sm{min-height:36px;padding:6px 10px;font-size:14px;border-radius:10px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
-.rgrid .btn{font-size:14px;min-height:52px;padding:6px 8px;line-height:1.2;text-align:left}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.rgrid .btn{font-size:15px;min-height:46px;padding:4px 6px;line-height:1.15;text-align:center}
+.rgrid .btn.np{color:#9f1239}
+.rgrid .btn.np.on{color:#fff;background:#9f1239;border-color:#9f1239}
+.rgrid .btn.pulse{grid-column:span 2;background:#f0fdf4;border-color:#86efac;color:#166534}
+.rgrid .btn.pulse.warn{background:#fff1f2;border-color:#fda4af;color:#9f1239}
+.mon.tapable .nb,.mon.tapable .wv{cursor:pointer}
+.mon.tapable .nb.off,.mon.tapable .wv.off{outline:1px dashed #555;outline-offset:-3px}
+.mon.tapable .nb.off::after,.mon.tapable .wv.off::after{content:'แตะเพื่อแสดง';position:absolute;right:6px;bottom:4px;font-size:1.5cqh;color:#777;font-family:'IBM Plex Sans Thai',sans-serif}
 .rgrid .btn small{display:block;font-weight:500;opacity:.7;font-size:12px}
-.vit{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.vit{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .vt{border:1px solid var(--line);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .vt .t{display:flex;align-items:baseline;gap:6px;font-weight:600;color:var(--soft);font-size:14px}
+.vt .ctl b{flex:1;text-align:center;font:700 30px Inter;color:var(--ink);font-variant-numeric:tabular-nums;cursor:pointer}
 .vt .t b{margin-left:auto;font:700 30px Inter;color:var(--ink);font-variant-numeric:tabular-nums}
 .vt .t i{font-style:normal;font-size:13px;color:var(--muted)}
 .vt .ctl{display:flex;gap:6px;align-items:center}
@@ -240,18 +248,42 @@ select,input[type=text],input[type=number],textarea{font-family:inherit;font-siz
     <!-- LEFT -->
     <div>
       <div class="card">
-        <h3>สิ่งที่ผู้เล่นเห็น <span class="r">ตัวอย่างจอ (ไม่มีเสียง)</span></h3>
+        <h3>จอผู้เล่น <span class="r">แตะกรอบบนจอเพื่อแสดง / ซ่อนค่านั้น</span></h3>
         <div id="prevRoot" style="container-type:size;aspect-ratio:16/9"></div>
+        <div class="row" style="margin-top:8px"><button class="btn sm" id="cShowAll">แสดงทุกค่า</button><button class="btn sm" id="cShowNone">ซ่อนทุกค่า</button><span class="lbl" id="cRhName" style="margin-left:auto"></span></div>
       </div>
 
       <div class="card">
-        <h3>ผู้เล่นขอค่าไหน → แสดงค่านั้นบนจอ <span class="r">ไม่ได้ขอ = กรอบว่าง</span></h3>
-        <div class="tg" id="cShow"></div>
-        <div class="row" style="margin-top:8px"><button class="btn sm" id="cShowAll">แสดงทั้งหมด</button><button class="btn sm" id="cShowNone">ซ่อนทั้งหมด</button></div>
-        <div class="lbl" style="margin-top:12px">ตั้งค่าจอ</div>
-        <div class="tg" id="cShow2" style="margin-top:6px"></div>
-        <div class="row" style="margin-top:10px"><span class="lbl">ความดังเสียง</span><input type="range" id="cVol" min="0" max="1" step="0.05" style="flex:1;accent-color:#0e7490"></div>
+        <h3>EKG</h3>
+        <div class="rgrid" id="cRhy"></div>
       </div>
+
+      <div class="card">
+        <h3>V/S <span class="r"><span class="seg" id="cRamp"><button data-v="0">ทันที</button><button data-v="10">10 วิ</button><button data-v="30">30 วิ</button><button data-v="60">1 นาที</button></span></span></h3>
+        <div class="vit" id="cVit"></div>
+        <div class="row" style="margin-top:12px;gap:18px">
+          <div><div class="lbl">Pace capture ที่ ≥ (mA)</div><div class="stepper"><button data-s="paceThr" data-d="-10">−</button><b id="cThr">70</b><button data-s="paceThr" data-d="10">+</button></div></div>
+          <div><div class="lbl">BP เมื่อ capture</div><div class="stepper"><button data-s="paceSys" data-d="-5">−</button><b id="cPSys">110</b><button data-s="paceSys" data-d="5">+</button><span>/</span><button data-s="paceDia" data-d="-5">−</button><b id="cPDia">70</b><button data-s="paceDia" data-d="5">+</button></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div>
+      <div class="card">
+        <h3>โจทย์ <span class="r" id="cScInfo"></span></h3>
+        <div class="row">
+          <select id="cScSel" style="flex:1;min-width:200px"></select>
+          <button class="btn sm" id="cScNew">＋ โจทย์ใหม่</button>
+          <button class="btn sm" id="cScEdit">แก้ไข</button>
+        </div>
+        <div class="steps" id="cSteps" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn pri" id="cNext">ขั้นถัดไป ▶</button>
+          <button class="btn sm" id="cAddStep">＋ บันทึกค่าปัจจุบันเป็นขั้นใหม่</button>
+        </div>
+      </div>
+
       <div class="card">
         <h3>เครื่อง Defib / Pacer <span class="r" id="cDevSt"></span></h3>
         <div class="row" style="margin-bottom:10px">
@@ -292,41 +324,9 @@ select,input[type=text],input[type=number],textarea{font-family:inherit;font-siz
           <div class="seg" id="cNibpAuto"><button data-v="0">Auto ปิด</button><button data-v="3">3 นาที</button><button data-v="5">5 นาที</button></div>
           <button class="btn" id="cSilence">🔕 พักเสียงเตือน 2 นาที</button>
         </div>
-      </div>
-
-      <div class="card">
-        <h3>Vital signs <span class="r">การเปลี่ยนค่า <span class="seg" id="cRamp" style="vertical-align:middle;margin-left:6px"><button data-v="0">ทันที</button><button data-v="10">10 วิ</button><button data-v="30">30 วิ</button><button data-v="60">1 นาที</button></span></span></h3>
-        <div class="vit" id="cVit"></div>
-        <div class="row" style="margin-top:12px;gap:18px">
-          <div><div class="lbl">Pace capture ที่ ≥ (mA)</div><div class="stepper"><button data-s="paceThr" data-d="-10">−</button><b id="cThr">70</b><button data-s="paceThr" data-d="10">+</button></div></div>
-          <div><div class="lbl">BP เมื่อ capture</div><div class="stepper"><button data-s="paceSys" data-d="-5">−</button><b id="cPSys">110</b><button data-s="paceSys" data-d="5">+</button><span>/</span><button data-s="paceDia" data-d="-5">−</button><b id="cPDia">70</b><button data-s="paceDia" data-d="5">+</button></div></div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- RIGHT -->
-    <div>
-      <div class="card">
-        <h3>โจทย์ <span class="r" id="cScInfo"></span></h3>
-        <div class="row">
-          <select id="cScSel" style="flex:1;min-width:200px"></select>
-          <button class="btn sm" id="cScNew">＋ โจทย์ใหม่</button>
-          <button class="btn sm" id="cScEdit">แก้ไข</button>
-        </div>
-        <div class="steps" id="cSteps" style="margin-top:10px"></div>
-        <div class="row" style="margin-top:10px">
-          <button class="btn pri" id="cNext">ขั้นถัดไป ▶</button>
-          <button class="btn sm" id="cAddStep">＋ บันทึกค่าปัจจุบันเป็นขั้นใหม่</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>EKG rhythm <span class="r" id="cRhName"></span></h3>
-        <div class="rgrid" id="cRhy"></div>
-        <div class="row" style="margin-top:10px">
-          <button class="btn" id="cPulse">ชีพจร: มี</button>
-          <span class="lbl">ไม่มีชีพจร = PEA / pulseless (SpO2 และ NIBP วัดไม่ได้)</span>
+        <div class="row" style="margin-top:12px">
+          <button class="btn sm" id="cAlarmTxt">ข้อความ alarm บนจอ: ปิด</button>
+          <span class="lbl">เสียง</span><input type="range" id="cVol" min="0" max="1" step="0.05" style="flex:1;min-width:120px;accent-color:#0e7490">
         </div>
       </div>
 
@@ -358,7 +358,7 @@ select,input[type=text],input[type=number],textarea{font-family:inherit;font-siz
      rooms/<code>/log  = รายการเหตุการณ์
      scenarios/<id>    = โจทย์ที่บันทึก
    ====================================================================== */
-const BUILD = '2026-12-26c';
+const BUILD = '2026-12-26d';
 const $ = (id) => document.getElementById(id);
 const now = () => Date.now() / 1000;           // time-sync.js ทำให้เป็นเวลากลาง
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -372,31 +372,31 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 
 /* ---------------- rhythms ---------------- */
 const RHY = {
-  nsr:    { name: 'Sinus rhythm',          kind: 'sinus',  hr: 80 },
-  sbrady: { name: 'Sinus bradycardia',     kind: 'sinus',  hr: 40 },
-  stach:  { name: 'Sinus tachycardia',     kind: 'sinus',  hr: 130 },
-  stemi:  { name: 'Sinus + ST elevation',  kind: 'sinus',  hr: 85, st: true },
-  avb1:   { name: '1st degree AV block',   kind: 'sinus',  hr: 65, pr: 0.30 },
-  wenck:  { name: '2nd degree type I',     kind: 'wenck',  hr: 50, sub: 'Wenckebach' },
-  mobitz: { name: '2nd degree type II',    kind: 'mobitz', hr: 40, sub: 'Mobitz II' },
-  avb3:   { name: '3rd degree AV block',   kind: 'chb',    hr: 35, sub: 'Complete heart block' },
-  junct:  { name: 'Junctional rhythm',     kind: 'narrow', hr: 50 },
-  afib:   { name: 'Atrial fibrillation',   kind: 'afib',   hr: 130 },
-  aflut:  { name: 'Atrial flutter',        kind: 'flutter', hr: 150 },
-  svt:    { name: 'SVT',                   kind: 'narrow', hr: 190 },
-  vt:     { name: 'Monomorphic VT',        kind: 'wide',   hr: 180 },
-  idio:   { name: 'Idioventricular',       kind: 'wide',   hr: 35 },
-  tdp:    { name: 'Torsades de pointes',   kind: 'tdp',    nopulse: true },
-  vfc:    { name: 'VF coarse',             kind: 'vf',     amp: 0.9, nopulse: true },
-  vff:    { name: 'VF fine',               kind: 'vf',     amp: 0.28, nopulse: true },
-  asys:   { name: 'Asystole',              kind: 'asys',   nopulse: true },
+  nsr:    { name: 'Sinus rhythm',          kind: 'sinus',  hr: 80 , s: 'Sinus' },
+  sbrady: { name: 'Sinus bradycardia',     kind: 'sinus',  hr: 40 , s: 'Sinus brady' },
+  stach:  { name: 'Sinus tachycardia',     kind: 'sinus',  hr: 130 , s: 'Sinus tachy' },
+  stemi:  { name: 'Sinus + ST elevation',  kind: 'sinus',  hr: 85, st: true , s: 'ST elevation' },
+  avb1:   { name: '1st degree AV block',   kind: 'sinus',  hr: 65, pr: 0.30 , s: '1° AV block' },
+  wenck:  { name: '2nd degree type I',     kind: 'wenck',  hr: 50, sub: 'Wenckebach' , s: '2° AVB I' },
+  mobitz: { name: '2nd degree type II',    kind: 'mobitz', hr: 40, sub: 'Mobitz II' , s: '2° AVB II' },
+  avb3:   { name: '3rd degree AV block',   kind: 'chb',    hr: 35, sub: 'Complete heart block' , s: '3° AV block' },
+  junct:  { name: 'Junctional rhythm',     kind: 'narrow', hr: 50 , s: 'Junctional' },
+  afib:   { name: 'Atrial fibrillation',   kind: 'afib',   hr: 130 , s: 'AF' },
+  aflut:  { name: 'Atrial flutter',        kind: 'flutter', hr: 150 , s: 'Flutter' },
+  svt:    { name: 'SVT',                   kind: 'narrow', hr: 190 , s: 'SVT' },
+  vt:     { name: 'Monomorphic VT',        kind: 'wide',   hr: 180 , s: 'VT' },
+  idio:   { name: 'Idioventricular',       kind: 'wide',   hr: 35 , s: 'IVR' },
+  tdp:    { name: 'Torsades de pointes',   kind: 'tdp',    nopulse: true , s: 'Torsades' },
+  vfc:    { name: 'VF coarse',             kind: 'vf',     amp: 0.9, nopulse: true , s: 'VF' },
+  vff:    { name: 'VF fine',               kind: 'vf',     amp: 0.28, nopulse: true , s: 'Fine VF' },
+  asys:   { name: 'Asystole',              kind: 'asys',   nopulse: true , s: 'Asystole' },
 };
 const RHY_ORDER = ['nsr','sbrady','stach','stemi','avb1','wenck','mobitz','avb3','junct','afib','aflut','svt','vt','idio','tdp','vfc','vff','asys'];
 const NOPERF = new Set(['vf', 'tdp', 'asys']);
 
 const DEF = {
   state: { rhythm: 'nsr', hr: 80, sys: 120, dia: 78, spo2: 98, rr: 16, etco2: 36, temp: 36.8, pulse: true, paceThr: 70, paceSys: 110, paceDia: 70, ramp: 0 },
-  show:  { ecg: false, spo2: false, nbp: false, co2: false, temp: false, leadsOff: false, alarms: true, beep: true, vol: 0.6 },
+  show:  { ecg: false, spo2: false, nbp: false, co2: false, temp: false, leadsOff: false, alarms: true, beep: true, alarmText: false, vol: 0.6 },
   dev:   { mode: 'monitor', energy: 200, sync: false, paceRate: 70, paceMa: 0, paceMode: 'demand', pacing: false, shocks: 0 },
   cpr:   { on: false, etco2: 15, since: 0 },
   cmd:   {},
@@ -738,6 +738,9 @@ class MonitorView {
       { key: 'co', on: (s) => s.co2, wrap: this.r.wCo, color: '#ffd23f', lo: -2, hi: 52, sweep: 12, f: (t) => this.eng.co2(t) },
     ];
     this.ch.forEach(c => { c.cv = c.wrap.querySelector('canvas'); c.ctx = c.cv.getContext('2d'); c.w = 0; });
+    this.onTap = opts && opts.onTap;
+    this.tapMap = [['nbHr', 'ecg'], ['wEcg', 'ecg'], ['nbSp', 'spo2'], ['wSp', 'spo2'], ['nbNp', 'nbp'], ['nbCo', 'co2'], ['wCo', 'co2'], ['nbTp', 'temp']];
+    if (this.onTap) { root.querySelector('.mon').classList.add('tapable'); this.tapMap.forEach(([el, k]) => this.r[el].addEventListener('click', () => this.onTap(k))); }
     this.lastNum = 0; this.alarmAt = 0; this.alarmKey = ''; this.lastBeepQ = -9; this.heartT = 0; this.readyT = 0;
     
     new ResizeObserver(() => this.layout()).observe(root);
@@ -794,6 +797,8 @@ class MonitorView {
   numbers(t) {
     const L = this.eng.live, sh = L.show, st = L.state, dev = L.dev, e = this.eng, r = this.r;
     // ทุกช่องแสดงตลอดเหมือนเครื่องจริง — ค่าที่ผู้เล่นยังไม่ขอ = ช่องว่าง (---)
+    if (this.onTap) this.tapMap.forEach(([el, k]) => r[el].classList.toggle('off', !sh[k]));
+    const txt = !!sh.alarmText;
     const perf = e.perfusing(), hr = e.hrValue();
     r.hr.textContent = !sh.ecg ? '---' : hr == null ? '-?-' : String(hr);
     r.hrsrc.textContent = !sh.ecg ? '' : e.vsrcPace() ? 'PACED' : 'ECG';
@@ -801,7 +806,7 @@ class MonitorView {
     const spo2 = sh.spo2 && perf ? Math.round(e.cur.spo2) : null;
     r.spo2.textContent = !sh.spo2 ? '---' : spo2 == null ? '-?-' : String(spo2);
     r.pr.textContent = sh.spo2 && perf && hr != null ? String(hr) : '--';
-    r.spOver.textContent = sh.spo2 && !perf ? 'SpO2 NON-PULSATILE' : '';
+    r.spOver.textContent = txt && sh.spo2 && !perf ? 'SpO2 NON-PULSATILE' : '';
     const cpr = L.cpr.on, E = cpr ? Number(L.cpr.etco2) : e.cur.etco2, rr = cpr ? 10 : e.cur.rr;
     r.etco2.textContent = sh.co2 && rr > 0.5 && E > 0 ? String(Math.round(E)) : '--';
     r.awrr.textContent = sh.co2 && rr > 0.5 ? String(Math.round(rr)) : '--';
@@ -838,8 +843,8 @@ class MonitorView {
     const sil = L.cmd.silence && L.cmd.silence.at ? L.cmd.silence.at / 1000 + 120 - t : 0;
     r.paused.textContent = sil > 0 && al.length ? '🔕 ' + mmss(sil) : '';
     const top = al[0];
-    r.alarm.className = 'alarm ' + (top ? top.p : '');
-    r.alarm.textContent = top ? (top.p === 'red' ? '*** ' : top.p === 'yel' ? '** ' : '') + top.txt : '';
+    r.alarm.className = 'alarm ' + (top && txt ? top.p : '');
+    r.alarm.textContent = top && txt ? (top.p === 'red' ? '*** ' : top.p === 'yel' ? '** ' : '') + top.txt : '';
     ['nbHr', 'nbSp', 'nbNp'].forEach(k => r[k].classList.remove('al-red', 'al-yel'));
     al.forEach(a => { if (a.box && a.p !== 'inop') r[a.box].classList.add(a.p === 'red' ? 'al-red' : 'al-yel'); });
     if (this.sound && top && sil <= 0) {
@@ -973,19 +978,21 @@ function showJoin(opts) {
 /* ======================================================================
    CONTROLLER (ผู้คุมเกม)
    ====================================================================== */
-const C = { code: '', live: normLive(null), log: [], scen: {}, sel: '', eng: null, view: null, editing: null, autoTimer: null };
+const C = { pend: {}, code: '', live: normLive(null), log: [], scen: {}, sel: '', eng: null, view: null, editing: null, autoTimer: null };
 function cRef(p) { return ref('rooms/' + C.code + '/live' + (p ? '/' + p : '')); }
 function cUpdate(path, obj) { if (!db) return; cRef(path).update(obj); }
 function addLog(txt, k) { if (!db) return; ref('rooms/' + C.code + '/log').push({ at: TS(), txt, k: k || '' }); ensureStarted(); }
 function ensureStarted() { if (!C.live.session.startAt) cUpdate('session', { startAt: TS() }); }
 const fmtLogTime = (at) => { const s0 = C.live.session.startAt; return s0 ? mmss((at - s0) / 1000) : new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
 
+const SHOWK = { ecg: 'EKG · HR', spo2: 'SpO2', nbp: 'NIBP', co2: 'EtCO2', temp: 'Temp' };
+function toggleShow(k) { const on = !C.live.show[k]; cUpdate('show', { [k]: on }); addLog((on ? 'แสดง ' : 'ซ่อน ') + SHOWK[k] + ' บนจอ', 'show'); }
 function startController() {
   $('ctl').classList.remove('hide');
   let code = lsGet('acls_room_ctl', '');
   if (!/^\d{4}$/.test(code)) { code = String(1000 + Math.floor(Math.random() * 9000)); lsSet('acls_room_ctl', code); }
   C.code = code; $('cRoom').textContent = code;
-  C.eng = new Engine(); C.view = new MonitorView($('prevRoot'), C.eng, { mini: true, sound: false });
+  C.eng = new Engine(); C.view = new MonitorView($('prevRoot'), C.eng, { mini: true, sound: false, onTap: toggleShow });
   buildControls();
   if (db) {
     cRef().once('value', s => { if (!s.val()) cRef().set(DEF_LIVE()); });
@@ -1003,21 +1010,28 @@ function buildControls() {
   // rhythms
   const rg = $('cRhy');
   RHY_ORDER.forEach(id => {
-    const R = RHY[id], b = document.createElement('button'); b.className = 'btn'; b.dataset.id = id;
-    b.innerHTML = R.name + (R.sub ? '<small>' + R.sub + '</small>' : R.hr ? '<small>HR ' + R.hr + '</small>' : '<small>ไม่มีชีพจร</small>');
+    const R = RHY[id], b = document.createElement('button'); b.className = 'btn' + (R.nopulse ? ' np' : ''); b.dataset.id = id; b.title = R.name;
+    b.textContent = R.s || R.name;
     b.onclick = () => setRhythm(id, true); rg.appendChild(b);
   });
-  const pea = document.createElement('button'); pea.className = 'btn'; pea.innerHTML = 'PEA<small>sinus ไม่มีชีพจร</small>';
+  const pea = document.createElement('button'); pea.className = 'btn np'; pea.dataset.id = 'pea'; pea.textContent = 'PEA';
   pea.onclick = () => { cUpdate('state', { rhythm: 'nsr', pulse: false }); addLog('Rhythm → PEA', 'rh'); }; rg.appendChild(pea);
+  const pb = document.createElement('button'); pb.className = 'btn pulse'; pb.id = 'cPulse'; rg.appendChild(pb);
   $('cPulse').onclick = () => { const p = !C.live.state.pulse; cUpdate('state', { pulse: p }); addLog(p ? 'คลำชีพจรได้' : 'ไม่มีชีพจร', 'rh'); };
   // vitals
   const vg = $('cVit');
   VITALS.forEach(V => {
     const d = document.createElement('div'); d.className = 'vt';
-    d.innerHTML = `<div class="t">${V.t} <i>${V.u}</i><b data-v="${V.k}">--</b></div><div class="ctl"><button data-d="-${V.st}">−</button><input type="range" min="${V.min}" max="${V.max}" step="${V.st}" data-k="${V.k}"><button data-d="${V.st}">+</button></div>`;
-    d.querySelectorAll('button').forEach(b => b.onclick = () => setVital(V.k, round(Number(C.live.state[V.k]) + Number(b.dataset.d), V.st)));
-    const rng = d.querySelector('input'); rng.oninput = () => { d.querySelector('b').textContent = fmtV(V.k, Number(rng.value)); };
-    rng.onchange = () => setVital(V.k, Number(rng.value));
+    d.innerHTML = `<div class="t">${V.t} <i>${V.u}</i></div><div class="ctl"><button data-d="-${V.st}">−</button><b data-v="${V.k}">--</b><button data-d="${V.st}">+</button></div>`;
+    d.querySelectorAll('button').forEach(b => holdRepeat(b, () => {
+      const cur = C.pend[V.k] != null ? C.pend[V.k] : Number(C.live.state[V.k]);
+      const v = clamp(round(cur + Number(b.dataset.d), V.st), V.min, V.max);
+      C.pend[V.k] = v; d.querySelector('b').textContent = fmtV(V.k, v);
+    }, () => { if (C.pend[V.k] != null) { setVital(V.k, C.pend[V.k]); delete C.pend[V.k]; } }));
+    d.querySelector('b').onclick = () => {
+      const v = prompt(V.t + ' (' + V.u + ')', fmtV(V.k, C.live.state[V.k]));
+      if (v != null && v.trim() !== '' && isFinite(Number(v))) setVital(V.k, round(Number(v), V.st));
+    };
     vg.appendChild(d);
   });
   segBind('cRamp', v => cUpdate('state', { ramp: Number(v) }));
@@ -1049,18 +1063,9 @@ function buildControls() {
   $('cNibp').onclick = measureNibp;
   segBind('cNibpAuto', v => { cUpdate('session', { nibpAuto: Number(v) }); });
   $('cSilence').onclick = () => { db && cRef('cmd/silence').set({ id: String(Date.now()), at: TS() }); addLog('พักเสียงเตือน 2 นาที', 'al'); };
-  // show toggles
-  const PARAMS = [['ecg', 'EKG · HR'], ['spo2', 'SpO2'], ['nbp', 'NIBP'], ['co2', 'EtCO2'], ['temp', 'Temp']];
-  PARAMS.forEach(([k, t]) => {
-    const b = document.createElement('button'); b.className = 'btn big'; b.dataset.k = k; b.textContent = t;
-    b.onclick = () => { const on = !C.live.show[k]; cUpdate('show', { [k]: on }); addLog((on ? 'แสดง ' : 'ซ่อน ') + t + ' บนจอ', 'show'); };
-    $('cShow').appendChild(b);
-  });
-  [['leadsOff', 'ECG leads off'], ['alarms', 'ระบบเตือน'], ['beep', 'เสียงบี๊บ QRS']].forEach(([k, t]) => {
-    const b = document.createElement('button'); b.className = 'btn'; b.dataset.k = k; b.textContent = t;
-    b.onclick = () => cUpdate('show', { [k]: !C.live.show[k] }); $('cShow2').appendChild(b);
-  });
-  const setAll = (on) => { const o = {}; PARAMS.forEach(([k]) => o[k] = on); cUpdate('show', o); addLog(on ? 'แสดงทุกค่าบนจอ' : 'ซ่อนทุกค่าบนจอ', 'show'); };
+  // show: แตะกรอบบนจอตัวอย่าง (toggleShow) · ข้อความ alarm
+  $('cAlarmTxt').onclick = () => cUpdate('show', { alarmText: !C.live.show.alarmText });
+  const setAll = (on) => { const o = {}; Object.keys(SHOWK).forEach(k => o[k] = on); cUpdate('show', o); addLog(on ? 'แสดงทุกค่าบนจอ' : 'ซ่อนทุกค่าบนจอ', 'show'); };
   $('cShowAll').onclick = () => setAll(true); $('cShowNone').onclick = () => setAll(false);
   $('cVol').onchange = (e) => cUpdate('show', { vol: Number(e.target.value) });
   // drugs
@@ -1094,6 +1099,12 @@ function buildControls() {
     ref('scenarios/' + sc.id).update({ steps, updatedAt: TS() }); toast('เพิ่มขั้นแล้ว');
   };
   C.sel = lsGet('acls_sc', 'p1');
+}
+function holdRepeat(btn, step, done) {
+  let t1 = null, t2 = null;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); if (t1 || t2) { t1 = t2 = null; done(); } };
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); step(); t1 = setTimeout(() => { t2 = setInterval(step, 90); }, 420); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
 }
 function round(v, st) { return st < 1 ? Math.round(v * 10) / 10 : Math.round(v); }
 function fmtV(k, v) { return k === 'temp' ? Number(v).toFixed(1) : String(Math.round(v)); }
@@ -1170,13 +1181,11 @@ function tickCtl(t) {
 }
 function renderCtl() {
   const L = C.live, s = L.state, d = L.dev;
-  document.querySelectorAll('#cRhy .btn').forEach(b => b.classList.toggle('on', b.dataset.id === s.rhythm));
+  const pea = s.rhythm === 'nsr' && !s.pulse;
+  document.querySelectorAll('#cRhy .btn[data-id]').forEach(b => b.classList.toggle('on', pea ? b.dataset.id === 'pea' : b.dataset.id === s.rhythm));
   $('cRhName').textContent = (RHY[s.rhythm] || {}).name + (s.pulse && !(RHY[s.rhythm] || {}).nopulse ? '' : ' · ไม่มีชีพจร');
-  $('cPulse').textContent = 'ชีพจร: ' + (s.pulse ? 'มี' : 'ไม่มี'); $('cPulse').classList.toggle('warn', !s.pulse);
-  VITALS.forEach(V => {
-    const b = document.querySelector(`#cVit b[data-v="${V.k}"]`), r = document.querySelector(`#cVit input[data-k="${V.k}"]`);
-    if (document.activeElement !== r) { r.value = s[V.k]; b.textContent = fmtV(V.k, s[V.k]); }
-  });
+  $('cPulse').textContent = s.pulse ? 'ชีพจร ✓' : 'ไม่มีชีพจร'; $('cPulse').classList.toggle('warn', !s.pulse);
+  VITALS.forEach(V => { if (C.pend[V.k] == null) document.querySelector(`#cVit b[data-v="${V.k}"]`).textContent = fmtV(V.k, s[V.k]); });
   segSet('cRamp', s.ramp || 0);
   $('cThr').textContent = s.paceThr; $('cPSys').textContent = s.paceSys; $('cPDia').textContent = s.paceDia;
   segSet('cMode', d.mode);
@@ -1189,7 +1198,7 @@ function renderCtl() {
   $('cCpr').textContent = L.cpr.on ? '■ หยุด CPR' : '▶ เริ่มกด CPR'; $('cCpr').classList.toggle('on', !!L.cpr.on);
   $('cCprCo2').textContent = L.cpr.etco2;
   segSet('cNibpAuto', L.session.nibpAuto || 0);
-  document.querySelectorAll('#cShow .btn, #cShow2 .btn').forEach(b => b.classList.toggle('on', !!L.show[b.dataset.k]));
+  $('cAlarmTxt').textContent = 'ข้อความ alarm บนจอ: ' + (L.show.alarmText ? 'เปิด' : 'ปิด'); $('cAlarmTxt').classList.toggle('on', !!L.show.alarmText);
   if (document.activeElement !== $('cVol')) $('cVol').value = L.show.vol;
   renderScen();
 }
