@@ -64,6 +64,18 @@ table.g td.c.st{color:#7c3aed;font-weight:600}
 table.g td.c.me{box-shadow:inset 0 0 0 2px var(--ink);font-weight:700}
 table.g.dim td.c:not(.me){opacity:.28}
 table.g tr.cx td{opacity:.5;font-size:13px;border-bottom:2px dashed #cbd5e1}
+/* ---- fit: ตารางพอดีหนึ่งหน้าจอ ไม่ต้องเลื่อน ---- */
+.gwrap.fit{max-height:none;overflow-x:auto;overflow-y:hidden}
+table.g.fit{table-layout:fixed;min-width:0;font-size:var(--fs)}
+table.g.fit th,table.g.fit td{height:var(--rh);padding:0 3px;line-height:1.1;overflow:hidden;text-overflow:ellipsis}
+table.g.fit thead th{position:static;font-size:calc(var(--fs) - 1px)}
+table.g.fit td.dt,table.g.fit th.dt{width:var(--dw);min-width:0;position:static}
+table.g.fit td.c{min-width:0}
+table.g.fit tr.cx td{height:calc(var(--rh) * .8);font-size:calc(var(--fs) - 1px)}
+table.g.fit .dow{font-size:calc(var(--fs) - 2px);margin-left:3px}
+table.g.fit tr.hol td.dt::after{display:none}
+table.g.fit tr.hol td.dt{color:var(--amber)}
+@media (max-width:760px){table.g.fit{min-width:760px}}
 table.g tr.cx td.dt{font-weight:500}
 table.g td.c.dc{font-weight:600;color:#1f2937}
 i.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:0}
@@ -90,6 +102,9 @@ table.g td.c .lk{font-size:11px;margin-left:3px}
 .cal .day .n{font:600 16px Inter}
 .cal .day .s{font-size:11px;color:var(--muted)}
 .cal .day .o{font-size:11px;color:#be123c;font-weight:600}
+table.g .offm{font-size:10px;color:#be123c;font-weight:600;margin-left:4px;cursor:help}
+.cal .day .on{font-size:11.5px;line-height:1.25;color:#1f2937;border-radius:6px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .day .on.me{font-weight:700;box-shadow:inset 0 0 0 1.5px #be123c}
 .cal .day .my{font-size:11px;color:var(--teal);font-weight:600;line-height:1.2}
 .cal .blank{visibility:hidden}
 .slist{display:flex;flex-direction:column;gap:6px}
@@ -169,7 +184,7 @@ table.t tr.sum td{font-weight:700;background:var(--tint)}
       <div id="oDoc">
         <div class="row" style="margin-bottom:10px"><span class="lbl">ชื่อ</span><select id="oWho" style="min-width:200px"></select><span class="muted" id="oInfo"></span></div>
         <div class="cal" id="oCal"></div>
-        <div class="legend"><span><i style="background:#fee2e2"></i>วันที่ขอ off (แตะซ้ำเพื่อยกเลิก)</span><span>ตัวเลขแดง = จำนวนคนที่ขอ off วันนั้น</span></div>
+        <div class="legend"><span><i style="background:#fee2e2"></i>วันที่ขอ off (แตะซ้ำเพื่อยกเลิก)</span><span>ชื่อในช่อง = คนที่ขอ off วันนั้น</span></div>
       </div>
       <div id="oStaff">
         <div class="row" style="margin-bottom:10px"><span class="lbl">ชื่อ Staff</span><input type="text" id="sWho" list="sNames" placeholder="ชื่อ Staff ER" style="min-width:200px"><datalist id="sNames"></datalist></div>
@@ -253,7 +268,7 @@ table.t tr.sum td{font-weight:700;background:var(--tint)}
                      /off/<docId>/<DD> = true
                      /meta = {by, at}
    ====================================================================== */
-const BUILD = '2026-12-26e';
+const BUILD = '2026-12-26g';
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -388,30 +403,64 @@ function draft(ym, mode, onProg) {
       const fixed = isLk || cur.startsWith('s:') || (mode === 'fill' && cur && !bad);
       if (!fixed) { cells.push({ ds, k: sl.k }); if (base[ds]) delete base[ds][sl.k]; }
     }));
-    // ER เช้า จัดก่อน (ให้ rotation Ortho/ER รับเป็นหลัก) แล้วค่อยเกลี่ยเวรอื่นให้ยอดรวมเท่ากัน
-    cells.sort((x, y) => { const ex = SLM[x.k].g === 'erm', ey = SLM[y.k].g === 'erm'; if (ex !== ey) return ex ? -1 : 1; if (x.ds !== y.ds) return x.ds < y.ds ? -1 : 1; const wx = isH(x.ds) && SLM[x.k].g === 'ward', wy = isH(y.ds) && SLM[y.k].g === 'ward'; if (wx !== wy) return wx ? -1 : 1; return PRI[x.k] - PRI[y.k]; });
+    // ลำดับการจัด: ER เช้า (ให้ rotation Ortho/ER) → เวรใน MED/Sx/PED ทั้งเดือน (เกลี่ยให้เท่ากัน) → เวรอื่นตามวัน
+    const rank = (x) => SLM[x.k].g === 'erm' ? 0 : SLM[x.k].g === 'ward' ? 1 : 2;
+    cells.sort((x, y) => rank(x) - rank(y) || (x.ds < y.ds ? -1 : x.ds > y.ds ? 1 : 0) || PRI[x.k] - PRI[y.k]);
     const docs = activeDocs().map(d => d.id);
-    const avail = docs.filter(id => days.some(ds => { const dp = deptOf(id, ds); return !(dp && dp.away); }));
-    const G = ['erm', 'era', 'ern', 'ward', 'opdp', 'opdm'];
+    // สัดส่วนวันที่อยู่ รพ. (ใช้เกลี่ยเวรในตามสัดส่วน ถ้าไปนอก รพ. บางช่วง)
+    const frac = {}; docs.forEach(id => { frac[id] = days.filter(ds => { const dp = deptOf(id, ds); return !(dp && dp.away) }).length / days.length; });
+    const avail = docs.filter(id => frac[id] > 0);
+    const WK = ['med', 'sx', 'ped'];
+    const G = ['erm', 'era', 'ern', 'ward', 'opdp', 'opdm'].concat(WK);
     const emptyCnt = () => { const c = { tot: {}, hr: {} }; G.forEach(g => c[g] = {}); docs.forEach(id => { G.forEach(g => c[g][id] = 0); c.tot[id] = 0; c.hr[id] = 0; }); return c; };
+    const add = (c, id, k, ds, d) => { const sl = SLM[k]; c[sl.g][id] += d; if (sl.g === 'ward') c[k][id] += d; c.tot[id] += d; c.hr[id] += d * hrs(sl, ds); };
     const base0 = emptyCnt();
-    days.forEach(ds => Object.entries(base[ds] || {}).forEach(([k, v]) => { if (v && v.startsWith('d:') && SLM[k]) { const id = v.slice(2); if (base0.tot[id] == null) return; base0[SLM[k].g][id]++; base0.tot[id]++; base0.hr[id] += hrs(SLM[k], ds); } }));
-    const varOf = (obj, ids) => { if (ids.length < 2) return 0; const v = ids.map(i => obj[i] || 0), m = v.reduce((a, b) => a + b, 0) / v.length; return v.reduce((a, b) => a + (b - m) * (b - m), 0); };
+    days.forEach(ds => Object.entries(base[ds] || {}).forEach(([k, v]) => { if (v && v.startsWith('d:') && SLM[k]) { const id = v.slice(2); if (base0.tot[id] == null) return; add(base0, id, k, ds, 1); } }));
+    const nz = (id) => Math.max(frac[id] || 0, 0.05);
+    const varOf = (obj, ids, norm) => { if (ids.length < 2) return 0; const v = ids.map(i => (obj[i] || 0) / (norm ? nz(i) : 1)), m = v.reduce((a, b) => a + b, 0) / v.length; return v.reduce((a, b) => a + (b - m) * (b - m), 0); };
     const morningIds = avail.filter(id => days.some(ds => { const dp = deptOf(id, ds); return dp && dp.morning; }));
-    const ATT = docs.length ? 70 : 1;
+    // ปรับเกลี่ยเวรใน: ย้ายเวรในจากคนที่มากสุดไปคนที่น้อยสุด (ถ้าไม่ผิดกฎ) จนต่างกันไม่เกิน 1
+    const wardCells = cells.filter(x => SLM[x.k].g === 'ward');
+    const balance = (A, c, key) => {
+      for (let loop = 0; loop < 120; loop++) {
+        const ord = avail.slice().sort((a, b) => c[key][a] / nz(a) - c[key][b] / nz(b));
+        const lo = ord[0], hi = ord[ord.length - 1];
+        if (!lo || c[key][hi] / nz(hi) - c[key][lo] / nz(lo) <= 1.0001) return;
+        let moved = false;
+        for (const recv of ord) {
+          if (c[key][hi] / nz(hi) - (c[key][recv] + 1) / nz(recv) < -0.0001) break;
+          for (const give of ord.slice().reverse()) {
+            if (give === recv || c[key][give] / nz(give) - (c[key][recv] + 1) / nz(recv) < -0.0001) continue;
+            const opts = wardCells.filter(x => A[x.ds] && A[x.ds][x.k] === 'd:' + give && (key === 'ward' || x.k === key));
+            for (const x of opts.sort(() => Math.random() - 0.5)) {
+              if (check(recv, x.ds, x.k, A)) continue;
+              A[x.ds][x.k] = 'd:' + recv; add(c, give, x.k, x.ds, -1); add(c, recv, x.k, x.ds, 1); moved = true; break;
+            }
+            if (moved) break;
+          }
+          if (moved) break;
+        }
+        if (!moved) return;
+      }
+    };
+    const ATT = docs.length ? 60 : 1;
     let best = null, it = 0;
     const step = () => {
       const t0 = performance.now();
       while (it < ATT && performance.now() - t0 < 40) {
         it++;
         const A = JSON.parse(JSON.stringify(base)), c = JSON.parse(JSON.stringify(base0)), miss = [];
+        let balanced = false;
         for (const x of cells) {
           const sl = SLM[x.k], g = sl.g, n = dnum(x.ds);
+          if (!balanced && g !== 'erm' && g !== 'ward') { balance(A, c, 'ward'); WK.forEach(k => balance(A, c, k)); balance(A, c, 'ward'); balanced = true; }
           let pick = null, ps = 1e9;
           for (const id of docs) {
             if (check(id, x.ds, x.k, A)) continue;
             const dpM = g === 'erm' ? deptOf(id, x.ds) : null, pri = !!(dpM && dpM.morning);
-            let s = c[g][id] * (pri ? 1 : 4) + c.tot[id] * 1.2 + c.hr[id] / 8 + Math.random() * 1.6;
+            let s;
+            if (g === 'ward') s = c.ward[id] / nz(id) * 10 + c[x.k][id] / nz(id) * 4 + c.tot[id] * 0.6 + Math.random() * 1.6;
+            else s = c[g][id] * (pri ? 1 : 4) + c.tot[id] * 1.2 + c.hr[id] / 8 + Math.random() * 1.6;
             if (g === 'erm') s += pri ? -60 : 0;           // ER เช้า: rotation Ortho / ER อยู่เป็นหลัก
             const prevRow = A[dstrN(n - 1)] || {}, sameRow = A[x.ds] || {}, me = 'd:' + id;
             if (Object.values(prevRow).includes(me)) s += 1.5;
@@ -422,10 +471,13 @@ function draft(ym, mode, onProg) {
           }
           if (!pick) { miss.push(x); continue; }
           (A[x.ds] = A[x.ds] || {})[x.k] = 'd:' + pick;
-          c[g][pick]++; c.tot[pick]++; c.hr[pick] += hrs(sl, x.ds);
+          add(c, pick, x.k, x.ds, 1);
         }
+        if (!balanced) { balance(A, c, 'ward'); WK.forEach(k => balance(A, c, k)); }
         let score = miss.length * 1000 + varOf(c.tot, avail) * 2 + varOf(c.hr, avail) / 16;
-        ['era', 'ern', 'ward', 'opdp', 'opdm'].forEach(g => score += varOf(c[g], avail) * 3);
+        ['era', 'ern', 'opdp', 'opdm'].forEach(g => score += varOf(c[g], avail) * 3);
+        score += varOf(c.ward, avail, true) * 40;
+        WK.forEach(k => score += varOf(c[k], avail, true) * 8);
         score += varOf(c.erm, morningIds.length >= 2 ? morningIds : avail) * 3;
         if (!best || score < best.score) best = { score, A, miss };
       }
@@ -449,8 +501,9 @@ function gridHTML(ym, opts) {
   const pre = dstrN(dnum(days[0]) - 1), post = dstrN(dnum(days[days.length - 1]) + 1);
   [pre, ...days, post].forEach(ds => {
     const H = isH(ds), hol = S.holidays[ds], cx = ds === pre || ds === post;
+    const offs = cx ? [] : activeDocs().filter(d => isOff(d.id, ds)).map(d => d.name);
     const dl = cx ? Number(ddOf(ds)) + ' ' + TH_MS[Number(ds.slice(5, 7)) - 1] : Number(ddOf(ds));
-    h += `<tr class="${H ? 'wk' : ''} ${hol ? 'hol' : ''} ${ds === today ? 'today' : ''} ${cx ? 'cx' : ''}"><td class="dt" ${hol ? `data-h="${esc(hol)}"` : ''}>${dl}<span class="dow">${TH_D[dow(ds)]}</span></td>`;
+    h += `<tr class="${H ? 'wk' : ''} ${hol ? 'hol' : ''} ${ds === today ? 'today' : ''} ${cx ? 'cx' : ''}"><td class="dt" ${hol ? `data-h="${esc(hol)}"` : ''} ${offs.length ? `title="off: ${esc(offs.join(', '))}"` : ''}>${dl}<span class="dow">${TH_D[dow(ds)]}</span>${offs.length ? `<span class="offm">off ${offs.length}</span>` : ''}</td>`;
     if (cx) { SL.forEach(sl => { const v = slotOn(sl, ds) ? (A[ds] || {})[sl.k] || '' : null;
       h += v === null ? '<td class="na">—</td>' : v.startsWith('d:') ? `<td class="x dc" style="background:${docColor(v.slice(2))}48">${esc(docName(v.slice(2)))}</td>` : `<td class="x">${esc(v.slice(2))}</td>`; });
       h += '</tr>'; return; }
@@ -520,10 +573,10 @@ function renderOffDoc() {
   let h = TH_D.map(x => `<div class="h">${x}</div>`).join('') + Array.from({ length: dow(days[0]) }, () => '<div class="day blank"></div>').join('');
   let mine = 0;
   days.forEach(ds => {
-    const dd = ddOf(ds), cnt = Object.keys(offM).filter(k => offM[k] && offM[k][dd]).length, on = !!(id && offM[id] && offM[id][dd]);
+    const dd = ddOf(ds), who = activeDocs().filter(d => offM[d.id] && offM[d.id][dd]), on = !!(id && offM[id] && offM[id][dd]);
     if (on) mine++;
     const myS = id ? SL.filter(sl => (A[ds] || {})[sl.k] === 'd:' + id).map(sl => slotName(sl.k, ds)) : [];
-    h += `<div class="day ${isH(ds) ? 'wk' : ''} ${on ? 'off' : ''}" data-ds="${ds}"><span class="n">${Number(dd)}</span>${S.holidays[ds] ? `<span class="s">${esc(S.holidays[ds])}</span>` : ''}${cnt ? `<span class="o">off ${cnt} คน</span>` : ''}${myS.map(x => `<span class="my">${esc(x)}</span>`).join('')}</div>`;
+    h += `<div class="day ${isH(ds) ? 'wk' : ''} ${on ? 'off' : ''}" data-ds="${ds}"><span class="n">${Number(dd)}</span>${S.holidays[ds] ? `<span class="s">${esc(S.holidays[ds])}</span>` : ''}${who.map(d => `<span class="on ${d.id === id ? 'me' : ''}" style="background:${docColor(d.id)}40">off ${esc(d.name)}</span>`).join('')}${myS.map(x => `<span class="my">${esc(x)}</span>`).join('')}</div>`;
   });
   $('oCal').innerHTML = h;
   $('oInfo').textContent = id ? 'ขอ off เดือนนี้ ' + mine + ' วัน' : 'เลือกชื่อก่อน แล้วแตะวันที่อยากหยุด';
@@ -698,6 +751,19 @@ function renderStats() {
 }
 
 /* ---------------- router / boot ---------------- */
+// ปรับความสูงแถวให้ตารางทั้งเดือนพอดีหน้าจอ
+function fitGrid(tb) {
+  if (!tb || !tb.rows.length || tb.offsetParent === null) return;
+  const wrap = tb.parentElement, card = wrap.closest('.card'), topH = document.querySelector('.top').offsetHeight;
+  wrap.classList.add('fit'); tb.classList.add('fit');
+  const inCard = wrap.getBoundingClientRect().top - card.getBoundingClientRect().top;
+  const avail = window.innerHeight - topH - inCard - 30;
+  const nCx = tb.querySelectorAll('tr.cx').length, n = tb.rows.length - nCx * 0.2;
+  const rh = Math.max(17, Math.min(40, Math.floor(avail / n)));
+  const fs = Math.max(11, Math.min(15, Math.round(rh * 0.6)));
+  tb.style.setProperty('--rh', rh + 'px'); tb.style.setProperty('--fs', fs + 'px'); tb.style.setProperty('--dw', Math.round(fs * 4.6) + 'px');
+}
+window.addEventListener('resize', () => { clearTimeout(window._fitT); window._fitT = setTimeout(() => { fitGrid($('hGrid')); fitGrid($('pGrid')); }, 120); });
 function render() {
   document.querySelectorAll('.mLbl').forEach(el => el.textContent = ymLabel(S.ym));
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === S.page));
@@ -706,6 +772,8 @@ function render() {
   if (S.page === 'off') renderOff();
   if (S.page === 'plan') { if (document.querySelector('.pop')) return; renderPlan(); }
   if (S.page === 'stats') renderStats();
+  if (S.page === 'home') fitGrid($('hGrid'));
+  if (S.page === 'plan') fitGrid($('pGrid'));
 }
 let monthSub = [];
 function subMonths() {
