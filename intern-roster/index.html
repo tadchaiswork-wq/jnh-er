@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<script src="../time-sync.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>ตารางเวรแพทย์เพิ่มพูนทักษะ — JNH</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e7490'/%3E%3Crect x='14' y='18' width='36' height='32' rx='5' fill='none' stroke='white' stroke-width='4'/%3E%3Cpath d='M14 28h36M24 12v10M40 12v10' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14213d;--soft:#475569;--muted:#64748b;--line:#e2e8f0;--tint:#f1f5f9;--bg:#f8fafc;--teal:#0e7490;--tealT:#ecfeff;--red:#be123c;--redT:#fff1f2;--amber:#b45309;--amberT:#fffbeb;--green:#15803d;--greenT:#f0fdf4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:'IBM Plex Sans Thai','Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+button,input,select,textarea{font-family:inherit;font-size:15px}
+button{cursor:pointer}
+.hide{display:none!important}
+.top{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{font-family:Prompt,sans-serif;font-size:20px;margin:0;cursor:pointer}
+.top .sp{flex:1}
+.nav{display:flex;gap:8px;flex-wrap:wrap}
+.nav button{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 14px;font-weight:600;color:var(--ink)}
+.nav button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+main{padding:14px 16px 60px;max-width:1500px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:14px}
+.card h2{font-family:Prompt,sans-serif;font-size:18px;margin:0 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card h2 .r{margin-left:auto;font-family:'IBM Plex Sans Thai';font-weight:500;font-size:14px;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 14px;font-weight:600;color:var(--ink);min-height:42px}
+.btn.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.warn{background:var(--amberT);border-color:#fcd34d;color:#92400e}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.45}
+.mnav{display:flex;align-items:center;gap:6px}
+.mnav b{font-family:Prompt,sans-serif;font-size:18px;min-width:150px;text-align:center}
+.mnav button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:18px}
+input[type=text],input[type=date],select,textarea{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+.lbl{font-size:13px;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:#fff;font-size:14px}
+.chip button{border:none;background:none;color:var(--muted);font-size:15px;padding:0 2px}
+/* ---- schedule grid ---- */
+.gwrap{overflow:auto;border:1px solid var(--line);border-radius:14px;max-height:calc(100vh - 210px)}
+table.g{border-collapse:separate;border-spacing:0;width:100%;min-width:1080px;font-size:14px}
+table.g th,table.g td{border-bottom:1px solid var(--line);border-right:1px solid #f1f5f9;padding:6px 6px;text-align:center;white-space:nowrap}
+table.g thead th{position:sticky;top:0;background:#fff;z-index:2;font-weight:600;color:var(--soft);font-size:13px}
+table.g thead tr:first-child th{top:0}
+table.g thead tr:nth-child(2) th{top:31px}
+table.g th.grp{font-family:Prompt,sans-serif;color:var(--ink);font-size:14px;border-bottom:none}
+table.g td.dt,table.g th.dt{position:sticky;left:0;background:#fff;z-index:1;text-align:left;font-weight:600;min-width:92px}
+table.g thead th.dt{z-index:3}
+table.g tr.wk td{background:#fff7ed}
+table.g tr.wk td.dt{background:#ffedd5}
+table.g tr.hol td.dt::after{content:attr(data-h);display:block;font-size:11px;color:var(--amber);font-weight:500;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+table.g tr.today td.dt{box-shadow:inset 4px 0 0 var(--teal)}
+table.g td.na{color:#cbd5e1;background:#fafafa}
+table.g tr.wk td.na{background:#fdf2e9}
+table.g td.c{min-width:84px;cursor:default}
+table.g td.c.ed{cursor:pointer}
+table.g td.c.ed:hover{background:var(--tealT)}
+table.g td.c.st{color:#7c3aed;font-weight:600}
+table.g td.c.me{background:#fef08a!important;font-weight:700}
+table.g td.c.bad{box-shadow:inset 0 0 0 2px #f43f5e}
+table.g td.c.emp{color:#e11d48}
+table.g td.c .lk{font-size:11px;margin-left:3px}
+.dow{font-weight:500;color:var(--muted);font-size:12px;margin-left:4px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+/* ---- rotation ---- */
+.rot{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.rot .d{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}
+.rot .d b{font-family:Prompt,sans-serif;font-size:16px;display:block;margin-bottom:6px}
+.rot .d div{font-size:14px;padding:2px 0}
+.rot .d small{color:var(--muted)}
+.rot .d.away{background:var(--tint)}
+/* ---- calendar ---- */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .h{font-size:13px;color:var(--muted);text-align:center;font-weight:600}
+.cal .day{min-height:70px;border:1px solid var(--line);border-radius:12px;padding:6px;background:#fff;display:flex;flex-direction:column;gap:3px;cursor:pointer;position:relative}
+.cal .day.wk{background:#fff7ed}
+.cal .day.off{background:#fee2e2;border-color:#fca5a5}
+.cal .day .n{font:600 16px Inter}
+.cal .day .s{font-size:11px;color:var(--muted)}
+.cal .day .o{font-size:11px;color:#be123c;font-weight:600}
+.cal .day .my{font-size:11px;color:var(--teal);font-weight:600;line-height:1.2}
+.cal .blank{visibility:hidden}
+.slist{display:flex;flex-direction:column;gap:6px}
+.sday{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:#fff;flex-wrap:wrap}
+.sday.wk{background:#fff7ed}
+.sday .dd{min-width:110px;font-weight:600}
+.sday .sl{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font-size:13px;min-height:36px}
+.sday .sl.mine{background:#ede9fe;border-color:#a78bfa;color:#5b21b6;font-weight:700}
+.sday .sl.other{background:var(--tint);color:var(--muted)}
+.sday .sl.intern{color:var(--soft)}
+/* ---- stats ---- */
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:center}
+table.t th{color:var(--soft);font-weight:600;font-size:13px;background:#fff;position:sticky;top:0}
+table.t td:first-child,table.t th:first-child{text-align:left}
+table.t td.hi{background:#fee2e2;font-weight:700}
+table.t td.lo{background:#dbeafe;font-weight:700}
+table.t tr.sum td{font-weight:700;background:var(--tint)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:none;background:#fff;padding:8px 14px;font-weight:600;color:var(--soft)}
+.seg button.on{background:var(--ink);color:#fff}
+/* ---- popover / modal ---- */
+.pop{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+.pop .box{background:#fff;border-radius:18px;width:100%;max-width:520px;padding:14px}
+.pop h3{font-family:Prompt,sans-serif;margin:0 0 8px;font-size:18px}
+.plist{display:flex;flex-direction:column;gap:4px;max-height:55vh;overflow:auto;margin:8px 0}
+.plist button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;text-align:left}
+.plist button .nm{font-weight:600;min-width:90px}
+.plist button .cn{margin-left:auto;font:600 13px Inter;color:var(--muted)}
+.plist button.no{background:#fafafa;color:#94a3b8}
+.plist button.no .why{font-size:12px;color:#e11d48}
+.plist button.cur{border-color:var(--teal);background:var(--tealT)}
+.viol{font-size:14px;color:#9f1239;display:flex;flex-direction:column;gap:3px;max-height:180px;overflow:auto}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.drow{display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+.drow input[type=text]{flex:1;min-width:120px}
+.rrow{display:grid;grid-template-columns:130px 1fr;gap:8px;align-items:start;padding:7px 0;border-bottom:1px dashed var(--line)}
+.rrow .rg{display:flex;flex-direction:column;gap:4px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:12px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.prog{height:6px;background:var(--tint);border-radius:3px;overflow:hidden;width:180px}
+.prog i{display:block;height:100%;background:var(--teal);width:0}
+@media print{.top .nav,.noprint{display:none!important} .gwrap{max-height:none;overflow:visible;border:none} body{background:#fff} main{padding:0}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1 id="hHome">ตารางเวรแพทย์เพิ่มพูนทักษะ</h1>
+  <span class="sp"></span>
+  <div class="nav" id="nav">
+    <button data-p="home">ตารางเวร</button>
+    <button data-p="off">ขอ off</button>
+    <button data-p="plan">จัดตารางเวร</button>
+    <button data-p="stats">ภาพรวม</button>
+  </div>
+</div>
+<main>
+  <!-- ================= HOME ================= -->
+  <section id="pHome" class="hide">
+    <div class="card">
+      <h2><span class="mnav"><button data-m="-1">‹</button><b class="mLbl"></b><button data-m="1">›</button></span>
+        <span class="r"><select id="hMe"></select> <span id="hMeta"></span></span></h2>
+      <div class="gwrap"><table class="g" id="hGrid"></table></div>
+      <div class="legend"><span><i style="background:#ffedd5"></i>เสาร์-อาทิตย์ / วันหยุด</span><span><i style="background:#ede9fe"></i>Staff ER</span><span><i style="background:#fef08a"></i>ชื่อที่เลือก</span></div>
+    </div>
+    <div class="card">
+      <h2>Rotation เดือนนี้</h2>
+      <div class="rot" id="hRot"></div>
+    </div>
+  </section>
+
+  <!-- ================= OFF ================= -->
+  <section id="pOff" class="hide">
+    <div class="card">
+      <h2><span class="seg" id="oMode"><button data-v="doc">แพทย์ขอ off</button><button data-v="staff">Staff ER ลงเวรตนเอง</button></span>
+        <span class="r mnav"><button data-m="-1">‹</button><b class="mLbl"></b><button data-m="1">›</button></span></h2>
+      <div id="oDoc">
+        <div class="row" style="margin-bottom:10px"><span class="lbl">ชื่อ</span><select id="oWho" style="min-width:200px"></select><span class="muted" id="oInfo"></span></div>
+        <div class="cal" id="oCal"></div>
+        <div class="legend"><span><i style="background:#fee2e2"></i>วันที่ขอ off (แตะซ้ำเพื่อยกเลิก)</span><span>ตัวเลขแดง = จำนวนคนที่ขอ off วันนั้น</span></div>
+      </div>
+      <div id="oStaff">
+        <div class="row" style="margin-bottom:10px"><span class="lbl">ชื่อ Staff</span><input type="text" id="sWho" list="sNames" placeholder="ชื่อ Staff ER" style="min-width:200px"><datalist id="sNames"></datalist></div>
+        <div class="slist" id="sList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PLAN ================= -->
+  <section id="pPlan" class="hide">
+    <div class="card">
+      <h2><span class="mnav"><button data-m="-1">‹</button><b class="mLbl"></b><button data-m="1">›</button></span>
+        <span class="r row"><span class="lbl">ผู้จัดเวร</span><input type="text" id="pBy" placeholder="ชื่อผู้จัดเวร" style="width:180px"></span></h2>
+      <div class="row">
+        <button class="btn pri" id="pFill">จัดอัตโนมัติ (เติมช่องว่าง + แก้ช่องผิดกฎ)</button>
+        <button class="btn" id="pAll">จัดใหม่ทั้งเดือน</button>
+        <button class="btn" id="pUndo" disabled>↶ ย้อนกลับ</button>
+        <button class="btn warn" id="pClear">ล้างทั้งเดือน</button>
+        <span class="prog hide" id="pProg"><i></i></span>
+        <span class="muted" id="pStat"></span>
+        <span class="sp" style="flex:1"></span>
+        <button class="btn sm" onclick="window.print()">พิมพ์</button>
+      </div>
+      <div class="muted" style="font-size:13px;margin-top:6px">แตะช่องเพื่อเลือกคน · ช่องล็อก 🔒 และช่อง Staff จะไม่ถูกจัดอัตโนมัติทับ</div>
+      <div class="viol" id="pViol" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <div class="gwrap"><table class="g" id="pGrid"></table></div>
+    </div>
+    <div class="set">
+      <div class="card">
+        <h2>วันหยุดเพิ่ม <span class="r">จัดเวรเหมือนเสาร์-อาทิตย์</span></h2>
+        <div class="row"><input type="date" id="hdDate"><input type="text" id="hdName" placeholder="ชื่อวันหยุด" style="flex:1;min-width:140px"><button class="btn sm pri" id="hdAdd">＋ เพิ่ม</button></div>
+        <div class="row" id="hdList" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <h2>แพทย์เพิ่มพูนทักษะ <span class="r" id="dCount"></span></h2>
+        <div id="dList"></div>
+        <div class="row" style="margin-top:8px"><textarea id="dAdd" rows="2" placeholder="เพิ่มชื่อ (บรรทัดละ 1 คน)" style="flex:1;min-width:180px"></textarea><button class="btn sm pri" id="dAddBtn">＋ เพิ่ม</button></div>
+      </div>
+      <div class="card">
+        <h2>แผนก (rotation)</h2>
+        <div id="deList"></div>
+        <div class="row" style="margin-top:8px"><input type="text" id="deAdd" placeholder="ชื่อแผนก" style="flex:1"><button class="btn sm pri" id="deAddBtn">＋ เพิ่ม</button></div>
+        <div class="muted" style="font-size:13px;margin-top:6px">ER เช้า = คนใน rotation ที่ติ๊ก "ER เช้า" ลงก่อน · "นอก รพ." = ไม่ลงเวร · "ห้าม OPD เช้า" = ห้าม OPD นอกเวลาเช้าวันหยุด</div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Rotation <span class="r mLbl"></span></h2>
+      <div id="rList"></div>
+    </div>
+  </section>
+
+  <!-- ================= STATS ================= -->
+  <section id="pStats" class="hide">
+    <div class="card">
+      <h2><span class="seg" id="tMode"><button data-v="m">รายเดือน</button><button data-v="y">รายปี</button></span>
+        <span class="r mnav" id="tNavM"><button data-m="-1">‹</button><b class="mLbl"></b><button data-m="1">›</button></span>
+        <span class="r mnav hide" id="tNavY"><button data-y="-1">‹</button><b id="tYLbl"></b><button data-y="1">›</button></span></h2>
+      <div style="overflow:auto"><table class="t" id="tTab"></table></div>
+      <div class="legend"><span><i style="background:#fee2e2"></i>มากที่สุด</span><span><i style="background:#dbeafe"></i>น้อยที่สุด</span><span>นับเฉพาะแพทย์ที่ลงเวรในช่วงนั้น</span></div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="../firebase-config.js"></script>
+<script>
+"use strict";
+/* ======================================================================
+   ตารางเวรแพทย์เพิ่มพูนทักษะ — JNH ER
+   Firebase RTDB: portal/irost/
+     docs/<id>      = {name, order, active, rot:{<rid>:{from,to,dept}}}
+     depts/<id>     = {name, order, away, morning, noOpdm}
+     holidays/<YYYY-MM-DD> = ชื่อวันหยุด
+     staffNames/<id> = ชื่อ Staff ER
+     months/<YYYY-MM>/sh/<DD>/<slot> = "d:<docId>" | "s:<staff name>"
+                     /lock/<DD>/<slot> = true
+                     /off/<docId>/<DD> = true
+                     /meta = {by, at}
+   ====================================================================== */
+const BUILD = '2026-12-26a';
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, '0');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 2000); }
+const TH_M = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const TH_MS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const TH_D = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+
+/* ---------------- dates ---------------- */
+const dnum = (ds) => { const [y, m, d] = ds.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+const dstrN = (n) => { const t = new Date(n * 864e5); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); };
+const dow = (ds) => new Date(dnum(ds) * 864e5).getUTCDay();
+const ymOf = (ds) => ds.slice(0, 7);
+const ddOf = (ds) => ds.slice(8, 10);
+const dim = (ym) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); };
+const daysOf = (ym) => Array.from({ length: dim(ym) }, (_, i) => ym + '-' + pad(i + 1));
+const addM = (ym, k) => { let [y, m] = ym.split('-').map(Number); m += k; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y + '-' + pad(m); };
+const ymLabel = (ym) => { const [y, m] = ym.split('-').map(Number); return TH_M[m - 1] + ' ' + (y + 543); };
+const fmtD = (ds) => { const [y, m, d] = ds.split('-').map(Number); return d + ' ' + TH_MS[m - 1]; };
+const todayStr = () => { const t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
+const isH = (ds) => { const w = dow(ds); return w === 0 || w === 6 || !!S.holidays[ds]; };
+
+/* ---------------- shifts ---------------- */
+// s/e = ชั่วโมงเริ่ม/จบ นับจาก 00:00 ของวันที่ของเวร · sH = เวลาเริ่มวันหยุด · H = มีเฉพาะเสาร์-อาทิตย์/วันหยุด
+const SL = [
+  { k: 'erm1', g: 'erm', grp: 'ER', t: 'เช้า', H: 1, s: 8, e: 16 },
+  { k: 'erm2', g: 'erm', grp: 'ER', t: 'เช้า', H: 1, s: 8, e: 16 },
+  { k: 'era1', g: 'era', grp: 'ER', t: 'บ่าย', s: 16, e: 24 },
+  { k: 'era2', g: 'era', grp: 'ER', t: 'บ่าย', s: 16, e: 24 },
+  { k: 'ern', g: 'ern', grp: 'ER', t: 'ดึก', s: 0, e: 8 },
+  { k: 'med', g: 'ward', grp: 'เวรใน', t: 'MED', s: 16, sH: 8, e: 32 },
+  { k: 'sx', g: 'ward', grp: 'เวรใน', t: 'Sx', s: 16, sH: 8, e: 32 },
+  { k: 'ped', g: 'ward', grp: 'เวรใน', t: 'PED', s: 16, sH: 8, e: 32 },
+  { k: 'opdp', g: 'opdp', grp: 'OPD นอกเวลา', t: 'บ่าย', s: 16.5, e: 20 },
+  { k: 'opdm', g: 'opdm', grp: 'OPD นอกเวลา', t: 'เช้า', H: 1, s: 11, e: 16 },
+];
+const SLM = Object.fromEntries(SL.map(s => [s.k, s]));
+const GNAME = { erm: 'ER เช้า', era: 'ER บ่าย', ern: 'ER ดึก', ward: 'เวรใน', opdp: 'OPD บ่าย', opdm: 'OPD เช้า' };
+const slotOn = (sl, ds) => !sl.H || isH(ds);
+const span = (sl, ds) => { const b = dnum(ds) * 24, s = isH(ds) && sl.sH != null ? sl.sH : sl.s; return [b + s, b + sl.e]; };
+const hrs = (sl, ds) => { const [a, b] = span(sl, ds); return b - a; };
+const slotName = (k, ds) => { const s = SLM[k]; return s.grp === 'เวรใน' ? 'เวรใน ' + s.t : s.grp === 'ER' ? 'ER ' + s.t : 'OPD ' + s.t; };
+
+/* ---------------- state ---------------- */
+const S = { docs: {}, depts: {}, holidays: {}, staffNames: {}, months: {}, page: 'home', ym: ymOf(todayStr()), loaded: false };
+const DEF_DEPTS = [
+  { name: 'MED', noOpdm: true }, { name: 'Sx' }, { name: 'PED' }, { name: 'OB' },
+  { name: 'Ortho', morning: true }, { name: 'ER', morning: true }, { name: 'รพช.', away: true },
+];
+let db = null;
+const R = (p) => db.ref('portal/irost/' + p);
+function fbInit() {
+  try { const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(window.FIREBASE_CONFIG); db = firebase.database(app); }
+  catch (e) { console.warn(e); }
+}
+const docList = () => Object.keys(S.docs).map(id => Object.assign({ id }, S.docs[id])).sort((a, b) => (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name), 'th'));
+const activeDocs = () => docList().filter(d => d.active !== false);
+const deptList = () => Object.keys(S.depts).map(id => Object.assign({ id }, S.depts[id])).sort((a, b) => (a.order || 0) - (b.order || 0));
+const docName = (id) => (S.docs[id] && S.docs[id].name) || '?';
+function deptOf(docId, ds) {
+  const d = S.docs[docId]; if (!d || !d.rot) return null;
+  for (const r of Object.values(d.rot)) if (r.from <= ds && ds <= r.to) return S.depts[r.dept] ? Object.assign({ id: r.dept }, S.depts[r.dept]) : null;
+  return null;
+}
+const M = (ym) => S.months[ym] || {};
+const cell = (ds, k) => { const m = M(ymOf(ds)); return m.sh && m.sh[ddOf(ds)] ? m.sh[ddOf(ds)][k] || '' : ''; };
+const locked = (ds, k) => { const m = M(ymOf(ds)); return !!(m.lock && m.lock[ddOf(ds)] && m.lock[ddOf(ds)][k]); };
+const isOff = (docId, ds) => { const m = M(ymOf(ds)); return !!(m.off && m.off[docId] && m.off[docId][ddOf(ds)]); };
+
+/* ---------------- rules ----------------
+   ห้ามชนเวลา · เวรใน (MED/Sx/PED) ห้ามติดกัน ต้องเว้น ≥1 วัน · เวรใน 8.00 (วันหยุด) ห้ามต่อ ER บ่าย/OPD (ชนเวลาอยู่แล้ว)
+   ER ดึก ห้ามต่อ ER บ่ายวันเดียวกัน · rotation ที่ติ๊ก "ห้าม OPD เช้า" (MED) ห้าม OPD นอกเวลาเช้าวันหยุด
+   ขอ off วันไหน = ไม่มีเวรที่คร่อมเวลาวันนั้น · rotation นอก รพ. = ไม่ลงเวร */
+function buildA(ymList) {           // A[ds][slot] = value
+  const A = {};
+  ymList.forEach(ym => { const sh = M(ym).sh || {}; Object.keys(sh).forEach(dd => { A[ym + '-' + dd] = Object.assign({}, sh[dd]); }); });
+  return A;
+}
+function check(docId, ds, k, A) {
+  const d = S.docs[docId]; if (!d) return 'ไม่พบชื่อ';
+  if (d.active === false) return 'ไม่ได้ลงเวร';
+  const dp = deptOf(docId, ds); if (dp && dp.away) return 'อยู่ ' + dp.name;
+  const sl = SLM[k], [a, b] = span(sl, ds), n0 = dnum(ds), me = 'd:' + docId;
+  for (let n = n0 - 1; n <= n0 + 1; n++) {
+    const od = dstrN(n); if (isOff(docId, od) && a < n * 24 + 24 && b > n * 24) return 'ขอ off ' + fmtD(od);
+  }
+  for (let n = n0 - 2; n <= n0 + 2; n++) {
+    const od = dstrN(n), row = A[od]; if (!row) continue;
+    for (const k2 in row) {
+      if (row[k2] !== me || (od === ds && k2 === k) || !SLM[k2]) continue;
+      const s2 = SLM[k2], [c, e] = span(s2, od);
+      if (a < e && c < b) return 'ชนเวร ' + slotName(k2, od) + ' ' + fmtD(od);
+      if (sl.g === 'ward' && s2.g === 'ward' && Math.abs(n - n0) <= 1) return 'เวรในติดกัน (' + fmtD(od) + ')';
+      if (od === ds && ((sl.g === 'ern' && s2.g === 'era') || (sl.g === 'era' && s2.g === 'ern'))) return 'ดึกแล้วห้ามต่อบ่ายวันเดียวกัน';
+      if (s2.g === 'ward' && a >= e && a - e < 8) return 'พักหลังเวรในไม่ถึง 8 ชม.';
+      if (sl.g === 'ward' && c >= b && c - b < 8) return 'พักก่อนเวรในไม่ถึง 8 ชม.';
+    }
+  }
+  if (sl.g === 'opdm' && dp && dp.noOpdm) return 'rotation ' + dp.name + ' ห้าม OPD เช้าวันหยุด';
+  return '';
+}
+
+/* ---------------- auto draft ---------------- */
+function gapH(docId, ds, k, A) {          // ชั่วโมงพักที่สั้นที่สุดกับเวรก่อน/หลัง
+  const [a, b] = span(SLM[k], ds), n0 = dnum(ds), me = 'd:' + docId; let g = 99;
+  for (let n = n0 - 1; n <= n0 + 1; n++) { const od = dstrN(n), row = A[od]; if (!row) continue;
+    for (const k2 in row) { if (row[k2] !== me || !SLM[k2] || (od === ds && k2 === k)) continue; const [c, e] = span(SLM[k2], od);
+      if (c >= b) g = Math.min(g, c - b); else if (a >= e) g = Math.min(g, a - e); } }
+  return g;
+}
+const PRI = { med: 0, sx: 0, ped: 0, ern: 1, erm1: 2, erm2: 2, opdm: 3, era1: 4, era2: 4, opdp: 5 };
+function draft(ym, mode, onProg) {
+  return new Promise(resolve => {
+    const days = daysOf(ym), prev = addM(ym, -1), next = addM(ym, 1);
+    const base = buildA([prev, ym, next]), lk = M(ym).lock || {};
+    const cells = [];
+    days.forEach(ds => SL.forEach(sl => {
+      if (!slotOn(sl, ds)) { if (base[ds]) delete base[ds][sl.k]; return; }
+      const cur = (base[ds] || {})[sl.k] || '', isLk = !!(lk[ddOf(ds)] && lk[ddOf(ds)][sl.k]);
+      const bad = mode === 'fill' && cur.startsWith('d:') && !isLk && check(cur.slice(2), ds, sl.k, buildA([prev, ym, next]));
+      const fixed = isLk || cur.startsWith('s:') || (mode === 'fill' && cur && !bad);
+      if (!fixed) { cells.push({ ds, k: sl.k }); if (base[ds]) delete base[ds][sl.k]; }
+    }));
+    cells.sort((x, y) => x.ds < y.ds ? -1 : x.ds > y.ds ? 1 : (isH(x.ds) && SLM[x.k].g === 'ward' ? -1 : 0) - (isH(y.ds) && SLM[y.k].g === 'ward' ? -1 : 0) || PRI[x.k] - PRI[y.k]);
+    const docs = activeDocs().map(d => d.id);
+    const avail = docs.filter(id => days.some(ds => { const dp = deptOf(id, ds); return !(dp && dp.away); }));
+    const G = ['erm', 'era', 'ern', 'ward', 'opdp', 'opdm'];
+    const emptyCnt = () => { const c = { tot: {}, hr: {} }; G.forEach(g => c[g] = {}); docs.forEach(id => { G.forEach(g => c[g][id] = 0); c.tot[id] = 0; c.hr[id] = 0; }); return c; };
+    const base0 = emptyCnt();
+    days.forEach(ds => Object.entries(base[ds] || {}).forEach(([k, v]) => { if (v && v.startsWith('d:') && SLM[k]) { const id = v.slice(2); if (base0.tot[id] == null) return; base0[SLM[k].g][id]++; base0.tot[id]++; base0.hr[id] += hrs(SLM[k], ds); } }));
+    const varOf = (obj, ids) => { if (ids.length < 2) return 0; const v = ids.map(i => obj[i] || 0), m = v.reduce((a, b) => a + b, 0) / v.length; return v.reduce((a, b) => a + (b - m) * (b - m), 0); };
+    const morningIds = avail.filter(id => days.some(ds => { const dp = deptOf(id, ds); return dp && dp.morning; }));
+    const ATT = docs.length ? 70 : 1;
+    let best = null, it = 0;
+    const step = () => {
+      const t0 = performance.now();
+      while (it < ATT && performance.now() - t0 < 40) {
+        it++;
+        const A = JSON.parse(JSON.stringify(base)), c = JSON.parse(JSON.stringify(base0)), miss = [];
+        for (const x of cells) {
+          const sl = SLM[x.k], g = sl.g, n = dnum(x.ds);
+          let pick = null, ps = 1e9;
+          for (const id of docs) {
+            if (check(id, x.ds, x.k, A)) continue;
+            let s = c[g][id] * 4 + c.tot[id] * 1.2 + c.hr[id] / 8 + Math.random() * 1.6;
+            if (g === 'erm') { const dp = deptOf(id, x.ds); s += dp && dp.morning ? -12 : 12; }
+            const prevRow = A[dstrN(n - 1)] || {}, sameRow = A[x.ds] || {}, me = 'd:' + id;
+            if (Object.values(prevRow).includes(me)) s += 1.5;
+            if (Object.values(sameRow).includes(me)) s += 2.5;
+            if (g === 'ern' && (prevRow.era1 === me || prevRow.era2 === me)) s += 3;
+            const gp = gapH(id, x.ds, x.k, A); if (gp < 8) s += 7; else if (gp < 12) s += 2;
+            if (s < ps) { ps = s; pick = id; }
+          }
+          if (!pick) { miss.push(x); continue; }
+          (A[x.ds] = A[x.ds] || {})[x.k] = 'd:' + pick;
+          c[g][pick]++; c.tot[pick]++; c.hr[pick] += hrs(sl, x.ds);
+        }
+        let score = miss.length * 1000 + varOf(c.tot, avail) * 2 + varOf(c.hr, avail) / 16;
+        ['era', 'ern', 'ward', 'opdp', 'opdm'].forEach(g => score += varOf(c[g], avail) * 3);
+        score += varOf(c.erm, morningIds.length >= 2 ? morningIds : avail) * 3;
+        if (!best || score < best.score) best = { score, A, miss };
+      }
+      onProg && onProg(it / ATT);
+      if (it < ATT) setTimeout(step, 0); else resolve(best);
+    };
+    step();
+  });
+}
+
+/* ======================================================================
+   RENDER — grid (ใช้ทั้งหน้าแรกและหน้าจัดเวร)
+   ====================================================================== */
+function gridHTML(ym, opts) {
+  const days = daysOf(ym), A = buildA([addM(ym, -1), ym, addM(ym, 1)]), me = opts.me ? 'd:' + opts.me : '', today = todayStr();
+  const groups = [['ER', 5], ['เวรใน', 3], ['OPD นอกเวลา', 2]];
+  let h = '<thead><tr><th class="dt" rowspan="2">วันที่</th>' + groups.map(([g, n]) => `<th class="grp" colspan="${n}">${g}</th>`).join('') + '</tr><tr>';
+  h += SL.map(s => `<th>${s.t}${s.grp === 'ER' && s.g !== 'ern' ? '' : ''}</th>`).join('') + '</tr></thead><tbody>';
+  const bad = opts.viol || {};
+  days.forEach(ds => {
+    const H = isH(ds), hol = S.holidays[ds];
+    h += `<tr class="${H ? 'wk' : ''} ${hol ? 'hol' : ''} ${ds === today ? 'today' : ''}"><td class="dt" ${hol ? `data-h="${esc(hol)}"` : ''}>${Number(ddOf(ds))}<span class="dow">${TH_D[dow(ds)]}</span></td>`;
+    SL.forEach(sl => {
+      if (!slotOn(sl, ds)) { h += '<td class="na">—</td>'; return; }
+      const v = (A[ds] || {})[sl.k] || '', lk = locked(ds, sl.k);
+      let txt = '', cls = 'c' + (opts.edit ? ' ed' : '');
+      if (v.startsWith('d:')) txt = esc(docName(v.slice(2)));
+      else if (v.startsWith('s:')) { txt = esc(v.slice(2)); cls += ' st'; }
+      else { txt = opts.edit ? '+' : ''; if (opts.edit) cls += ' emp'; }
+      if (me && v === me) cls += ' me';
+      if (bad[ds + '|' + sl.k]) cls += ' bad';
+      h += `<td class="${cls}" data-ds="${ds}" data-k="${sl.k}" ${bad[ds + '|' + sl.k] ? `title="${esc(bad[ds + '|' + sl.k])}"` : ''}>${txt}${lk && opts.edit ? '<span class="lk">🔒</span>' : ''}</td>`;
+    });
+    h += '</tr>';
+  });
+  return h + '</tbody>';
+}
+function violations(ym) {
+  const A = buildA([addM(ym, -1), ym, addM(ym, 1)]), out = {}, list = []; let empty = 0;
+  daysOf(ym).forEach(ds => SL.forEach(sl => {
+    if (!slotOn(sl, ds)) return;
+    const v = (A[ds] || {})[sl.k] || '';
+    if (!v) { empty++; return; }
+    if (!v.startsWith('d:')) return;
+    const why = check(v.slice(2), ds, sl.k, A);
+    if (why) { out[ds + '|' + sl.k] = why; list.push(fmtD(ds) + ' ' + slotName(sl.k, ds) + ' · ' + docName(v.slice(2)) + ': ' + why); }
+  }));
+  return { out, list, empty };
+}
+
+/* ---------------- HOME ---------------- */
+function renderHome() {
+  const me = lsGet('ir_me', '');
+  const sel = $('hMe'); sel.innerHTML = '<option value="">ไฮไลต์ชื่อ…</option>' + docList().map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join(''); sel.value = S.docs[me] ? me : '';
+  $('hGrid').innerHTML = gridHTML(S.ym, { me: sel.value });
+  const meta = M(S.ym).meta;
+  $('hMeta').textContent = meta && meta.by ? 'จัดโดย ' + meta.by + (meta.at ? ' · ' + new Date(meta.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }) : '') : '';
+  renderRotBoard($('hRot'), S.ym);
+}
+function renderRotBoard(el, ym) {
+  const days = daysOf(ym), first = days[0], last = days[days.length - 1], by = {}, none = [];
+  activeDocs().forEach(d => {
+    const rs = Object.values(d.rot || {}).filter(r => r.from <= last && r.to >= first).sort((a, b) => a.from < b.from ? -1 : 1);
+    if (!rs.length) { none.push(d.name); return; }
+    rs.forEach(r => { const full = r.from <= first && r.to >= last; (by[r.dept] = by[r.dept] || []).push(esc(d.name) + (full ? '' : ` <small>${fmtD(r.from < first ? first : r.from)}–${fmtD(r.to > last ? last : r.to)}</small>`)); });
+  });
+  let h = deptList().filter(dp => by[dp.id]).map(dp => `<div class="d ${dp.away ? 'away' : ''}"><b>${esc(dp.name)}</b>${by[dp.id].map(x => `<div>${x}</div>`).join('')}</div>`).join('');
+  if (none.length) h += `<div class="d"><b class="muted">ยังไม่ระบุ</b>${none.map(x => `<div>${esc(x)}</div>`).join('')}</div>`;
+  el.innerHTML = h || '<div class="muted">ยังไม่มีข้อมูล rotation — ผู้จัดเวรใส่ได้ที่หน้า "จัดตารางเวร"</div>';
+}
+
+/* ---------------- OFF ---------------- */
+function renderOff() {
+  const mode = lsGet('ir_omode', 'doc');
+  $('oMode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === mode));
+  $('oDoc').classList.toggle('hide', mode !== 'doc'); $('oStaff').classList.toggle('hide', mode !== 'staff');
+  if (mode === 'doc') renderOffDoc(); else renderOffStaff();
+}
+function renderOffDoc() {
+  const who = $('oWho'), me = lsGet('ir_me', '');
+  who.innerHTML = '<option value="">— เลือกชื่อตัวเอง —</option>' + activeDocs().map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+  who.value = S.docs[me] ? me : '';
+  const id = who.value, days = daysOf(S.ym), offM = M(S.ym).off || {}, A = buildA([S.ym]);
+  let h = TH_D.map(x => `<div class="h">${x}</div>`).join('') + Array.from({ length: dow(days[0]) }, () => '<div class="day blank"></div>').join('');
+  let mine = 0;
+  days.forEach(ds => {
+    const dd = ddOf(ds), cnt = Object.keys(offM).filter(k => offM[k] && offM[k][dd]).length, on = !!(id && offM[id] && offM[id][dd]);
+    if (on) mine++;
+    const myS = id ? SL.filter(sl => (A[ds] || {})[sl.k] === 'd:' + id).map(sl => slotName(sl.k, ds)) : [];
+    h += `<div class="day ${isH(ds) ? 'wk' : ''} ${on ? 'off' : ''}" data-ds="${ds}"><span class="n">${Number(dd)}</span>${S.holidays[ds] ? `<span class="s">${esc(S.holidays[ds])}</span>` : ''}${cnt ? `<span class="o">off ${cnt} คน</span>` : ''}${myS.map(x => `<span class="my">${esc(x)}</span>`).join('')}</div>`;
+  });
+  $('oCal').innerHTML = h;
+  $('oInfo').textContent = id ? 'ขอ off เดือนนี้ ' + mine + ' วัน' : 'เลือกชื่อก่อน แล้วแตะวันที่อยากหยุด';
+  $('oCal').querySelectorAll('.day[data-ds]').forEach(el => el.onclick = () => {
+    if (!id) { toast('เลือกชื่อก่อน'); return; }
+    const ds = el.dataset.ds, on = isOff(id, ds);
+    R('months/' + ymOf(ds) + '/off/' + id + '/' + ddOf(ds)).set(on ? null : true);
+  });
+}
+function renderOffStaff() {
+  const name = $('sWho').value.trim();
+  $('sNames').innerHTML = Object.values(S.staffNames).map(n => `<option value="${esc(n)}">`).join('');
+  const A = buildA([S.ym]), ER = ['erm1', 'erm2', 'era1', 'era2', 'ern'];
+  $('sList').innerHTML = daysOf(S.ym).map(ds => {
+    const chips = ER.filter(k => slotOn(SLM[k], ds)).map(k => {
+      const v = (A[ds] || {})[k] || '', mine = name && v === 's:' + name, other = v.startsWith('s:') && !mine;
+      const lbl = 'ER ' + SLM[k].t + (v.startsWith('d:') ? ' · ' + esc(docName(v.slice(2))) : v.startsWith('s:') ? ' · ' + esc(v.slice(2)) : '');
+      return `<button class="sl ${mine ? 'mine' : other ? 'other' : v ? 'intern' : ''}" data-ds="${ds}" data-k="${k}" ${other ? 'disabled' : ''}>${lbl}</button>`;
+    }).join('');
+    return `<div class="sday ${isH(ds) ? 'wk' : ''}"><span class="dd">${fmtD(ds)} <span class="dow">${TH_D[dow(ds)]}</span></span>${chips}</div>`;
+  }).join('');
+  $('sList').querySelectorAll('.sl').forEach(b => b.onclick = () => {
+    const nm = $('sWho').value.trim(); if (!nm) { toast('ใส่ชื่อ Staff ก่อน'); $('sWho').focus(); return; }
+    lsSet('ir_staff', nm);
+    if (!Object.values(S.staffNames).includes(nm)) R('staffNames').push(nm);
+    const ds = b.dataset.ds, k = b.dataset.k, v = cell(ds, k), base = 'months/' + ymOf(ds);
+    if (v === 's:' + nm) { R(base + '/sh/' + ddOf(ds) + '/' + k).remove(); R(base + '/lock/' + ddOf(ds) + '/' + k).remove(); return; }
+    if (v.startsWith('d:') && !confirm('ช่องนี้มี ' + docName(v.slice(2)) + ' อยู่แล้ว ลงแทนใช่ไหม?')) return;
+    R(base + '/sh/' + ddOf(ds) + '/' + k).set('s:' + nm); R(base + '/lock/' + ddOf(ds) + '/' + k).set(true);
+  });
+}
+
+/* ---------------- PLAN ---------------- */
+let UNDO = null;
+function touchMeta() { const by = $('pBy').value.trim(); R('months/' + S.ym + '/meta').set({ by: by || '', at: firebase.database.ServerValue.TIMESTAMP }); }
+function renderPlan() {
+  const v = violations(S.ym);
+  $('pGrid').innerHTML = gridHTML(S.ym, { edit: true, viol: v.out });
+  $('pStat').textContent = (v.empty ? 'ช่องว่าง ' + v.empty + ' ช่อง' : 'ครบทุกช่อง') + (v.list.length ? ' · ผิดกฎ ' + v.list.length + ' จุด' : '');
+  $('pViol').innerHTML = v.list.map(x => `<div>⚠ ${esc(x)}</div>`).join('');
+  $('pUndo').disabled = !UNDO || UNDO.ym !== S.ym;
+  $('pGrid').querySelectorAll('td.c').forEach(td => td.onclick = () => openPick(td.dataset.ds, td.dataset.k));
+  // holidays
+  const hd = Object.keys(S.holidays).filter(d => ymOf(d) === S.ym).sort();
+  $('hdList').innerHTML = hd.map(d => `<span class="chip">${fmtD(d)} ${esc(S.holidays[d])}<button data-d="${d}">✕</button></span>`).join('') || '<span class="muted">ยังไม่มีวันหยุดเพิ่มในเดือนนี้</span>';
+  $('hdList').querySelectorAll('button').forEach(b => b.onclick = () => R('holidays/' + b.dataset.d).remove());
+  // doctors
+  const dl = docList();
+  $('dCount').textContent = activeDocs().length + ' คน';
+  $('dList').innerHTML = dl.map((d, i) => `<div class="drow"><input type="text" value="${esc(d.name)}" data-id="${d.id}" class="dName"><label class="lbl"><input type="checkbox" data-id="${d.id}" class="dAct" ${d.active !== false ? 'checked' : ''}> ลงเวร</label><button class="btn sm" data-id="${d.id}" data-mv="-1" ${i ? '' : 'disabled'}>▲</button><button class="btn sm" data-id="${d.id}" data-mv="1" ${i < dl.length - 1 ? '' : 'disabled'}>▼</button><button class="btn sm warn" data-del="${d.id}">ลบ</button></div>`).join('') || '<div class="muted">ยังไม่มีรายชื่อ</div>';
+  $('dList').querySelectorAll('.dName').forEach(inp => inp.onchange = () => { const v = inp.value.trim(); if (v) R('docs/' + inp.dataset.id + '/name').set(v); });
+  $('dList').querySelectorAll('.dAct').forEach(cb => cb.onchange = () => R('docs/' + cb.dataset.id + '/active').set(cb.checked));
+  $('dList').querySelectorAll('[data-mv]').forEach(b => b.onclick = () => {
+    const arr = docList(), i = arr.findIndex(x => x.id === b.dataset.id), j = i + Number(b.dataset.mv); if (j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]]; const up = {}; arr.forEach((x, n) => up[x.id + '/order'] = n); R('docs').update(up);
+  });
+  $('dList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const id = b.dataset.del; if (confirm('ลบ ' + docName(id) + ' ออกจากรายชื่อ? (เวรที่ลงไว้จะแสดงเป็น ?)')) R('docs/' + id).remove(); });
+  // departments
+  $('deList').innerHTML = deptList().map(dp => `<div class="drow"><input type="text" value="${esc(dp.name)}" data-id="${dp.id}" class="deName" style="max-width:140px"><label class="lbl"><input type="checkbox" data-id="${dp.id}" data-f="morning" ${dp.morning ? 'checked' : ''}> ER เช้า</label><label class="lbl"><input type="checkbox" data-id="${dp.id}" data-f="noOpdm" ${dp.noOpdm ? 'checked' : ''}> ห้าม OPD เช้า</label><label class="lbl"><input type="checkbox" data-id="${dp.id}" data-f="away" ${dp.away ? 'checked' : ''}> นอก รพ.</label><button class="btn sm warn" data-dd="${dp.id}">ลบ</button></div>`).join('');
+  $('deList').querySelectorAll('.deName').forEach(inp => inp.onchange = () => { const v = inp.value.trim(); if (v) R('depts/' + inp.dataset.id + '/name').set(v); });
+  $('deList').querySelectorAll('input[data-f]').forEach(cb => cb.onchange = () => R('depts/' + cb.dataset.id + '/' + cb.dataset.f).set(cb.checked));
+  $('deList').querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { if (confirm('ลบแผนก ' + S.depts[b.dataset.dd].name + '?')) R('depts/' + b.dataset.dd).remove(); });
+  renderRotEdit();
+}
+function renderRotEdit() {
+  const days = daysOf(S.ym), first = days[0], last = days[days.length - 1];
+  const dOpts = '<option value="">—</option>' + deptList().map(dp => `<option value="${dp.id}">${esc(dp.name)}</option>`).join('');
+  $('rList').innerHTML = activeDocs().map(d => {
+    const rs = Object.entries(d.rot || {}).filter(([, r]) => r.from <= last && r.to >= first).sort((a, b) => a[1].from < b[1].from ? -1 : 1);
+    const whole = rs.length === 1 && rs[0][1].from <= first && rs[0][1].to >= last ? rs[0][1].dept : '';
+    const parts = rs.map(([rid, r]) => `<div class="row"><span class="chip">${esc((S.depts[r.dept] || {}).name || '?')} · ${fmtD(r.from)} – ${fmtD(r.to)}<button data-doc="${d.id}" data-rid="${rid}">✕</button></span></div>`).join('');
+    return `<div class="rrow"><b>${esc(d.name)}</b><div class="rg"><div class="row"><span class="lbl">ทั้งเดือน</span><select data-whole="${d.id}">${dOpts}</select>
+      <span class="lbl">หรือช่วงวัน</span><input type="date" data-f="${d.id}" value="${first}" min="2020-01-01"><input type="date" data-t="${d.id}" value="${last}"><select data-pd="${d.id}">${dOpts}</select><button class="btn sm" data-addr="${d.id}">＋</button></div>${parts}</div></div>`;
+  }).join('') || '<div class="muted">เพิ่มรายชื่อแพทย์ก่อน</div>';
+  $('rList').querySelectorAll('select[data-whole]').forEach(sel => {
+    const id = sel.dataset.whole, d = S.docs[id], rs = Object.values(d.rot || {}).filter(r => r.from <= last && r.to >= first);
+    sel.value = rs.length === 1 && rs[0].from <= first && rs[0].to >= last ? rs[0].dept : '';
+    sel.onchange = () => setRotRange(id, first, last, sel.value);
+  });
+  $('rList').querySelectorAll('[data-addr]').forEach(b => b.onclick = () => {
+    const id = b.dataset.addr, f = $('rList').querySelector(`[data-f="${id}"]`).value, t = $('rList').querySelector(`[data-t="${id}"]`).value, dp = $('rList').querySelector(`[data-pd="${id}"]`).value;
+    if (!f || !t || f > t || !dp) { toast('เลือกช่วงวันและแผนกให้ครบ'); return; }
+    setRotRange(id, f, t, dp);
+  });
+  $('rList').querySelectorAll('.chip button').forEach(b => b.onclick = () => R('docs/' + b.dataset.doc + '/rot/' + b.dataset.rid).remove());
+}
+function setRotRange(docId, from, to, dept) {
+  // ตัด/แทนช่วงเดิมที่ทับ from..to
+  const d = S.docs[docId], up = {};
+  Object.entries(d.rot || {}).forEach(([rid, r]) => {
+    if (r.to < from || r.from > to) return;
+    up[rid] = null;
+    if (r.from < from) up[rid + 'a'] = { from: r.from, to: dstrN(dnum(from) - 1), dept: r.dept };
+    if (r.to > to) up[rid + 'b'] = { from: dstrN(dnum(to) + 1), to: r.to, dept: r.dept };
+  });
+  if (dept) up[R('docs').push().key] = { from, to, dept };
+  R('docs/' + docId + '/rot').update(up);
+}
+function openPick(ds, k) {
+  const A = buildA([addM(ds.slice(0, 7), -1), ymOf(ds), addM(ymOf(ds), 1)]), cur = (A[ds] || {})[k] || '', lk = locked(ds, k), g = SLM[k].g;
+  const cnt = {}; daysOf(ymOf(ds)).forEach(d2 => Object.entries(A[d2] || {}).forEach(([k2, v]) => { if (v.startsWith('d:') && SLM[k2]) { const id = v.slice(2); cnt[id] = cnt[id] || { g: 0, t: 0 }; cnt[id].t++; if (SLM[k2].g === g) cnt[id].g++; } }));
+  const rows = activeDocs().map(d => ({ d, why: cur === 'd:' + d.id ? '' : check(d.id, ds, k, A), c: cnt[d.id] || { g: 0, t: 0 }, dp: deptOf(d.id, ds) }));
+  rows.sort((a, b) => (!!a.why - !!b.why) || a.c.g - b.c.g || a.c.t - b.c.t);
+  const box = document.createElement('div'); box.className = 'pop';
+  box.innerHTML = `<div class="box"><h3>${fmtD(ds)} ${TH_D[dow(ds)]} · ${slotName(k, ds)}</h3>
+    <div class="row"><button class="btn sm" data-a="clear">ว่าง</button><button class="btn sm" data-a="lock">${lk ? '🔓 ปลดล็อก' : '🔒 ล็อกช่องนี้'}</button><input type="text" id="pkStaff" placeholder="Staff ER" list="sNames" style="flex:1;min-width:110px"><button class="btn sm" data-a="staff">ลง Staff</button></div>
+    <div class="plist">${rows.map(r => `<button data-id="${r.d.id}" class="${r.why ? 'no' : ''} ${cur === 'd:' + r.d.id ? 'cur' : ''}"><span class="nm">${esc(r.d.name)}</span><span class="muted" style="font-size:12px">${r.dp ? esc(r.dp.name) : ''}</span>${r.why ? `<span class="why">${esc(r.why)}</span>` : ''}<span class="cn">${GNAME[g]} ${r.c.g} · รวม ${r.c.t}</span></button>`).join('')}</div>
+    <div class="row"><span class="sp" style="flex:1"></span><button class="btn" data-a="close">ปิด</button></div></div>`;
+  document.body.appendChild(box);
+  const base = 'months/' + ymOf(ds), path = base + '/sh/' + ddOf(ds) + '/' + k;
+  const done = () => { box.remove(); touchMeta(); };
+  box.addEventListener('click', e => { if (e.target === box) box.remove(); });
+  box.querySelector('[data-a="close"]').onclick = () => box.remove();
+  box.querySelector('[data-a="clear"]').onclick = () => { R(path).remove(); done(); };
+  box.querySelector('[data-a="lock"]').onclick = () => { R(base + '/lock/' + ddOf(ds) + '/' + k).set(lk ? null : true); done(); };
+  box.querySelector('[data-a="staff"]').onclick = () => { const nm = $('pkStaff').value.trim(); if (!nm) return; R(path).set('s:' + nm); R(base + '/lock/' + ddOf(ds) + '/' + k).set(true); if (!Object.values(S.staffNames).includes(nm)) R('staffNames').push(nm); done(); };
+  box.querySelectorAll('.plist button').forEach(b => b.onclick = () => {
+    const r = rows.find(x => x.d.id === b.dataset.id);
+    if (r.why && !confirm(r.d.name + ': ' + r.why + '\nลงเวรนี้ต่อไหม?')) return;
+    R(path).set('d:' + b.dataset.id); done();
+  });
+}
+async function runDraft(mode) {
+  if (!activeDocs().length) { toast('เพิ่มรายชื่อแพทย์ก่อน'); return; }
+  if (mode === 'all' && !confirm('จัดใหม่ทั้งเดือน ' + ymLabel(S.ym) + '?\nช่องที่ล็อก 🔒 และช่อง Staff จะคงไว้')) return;
+  ['pFill', 'pAll', 'pClear'].forEach(id => $(id).disabled = true);
+  const pg = $('pProg'); pg.classList.remove('hide');
+  UNDO = { ym: S.ym, sh: JSON.parse(JSON.stringify(M(S.ym).sh || {})) };
+  const best = await draft(S.ym, mode, p => pg.querySelector('i').style.width = Math.round(p * 100) + '%');
+  const sh = {}; daysOf(S.ym).forEach(ds => { const row = best.A[ds]; if (row && Object.keys(row).length) sh[ddOf(ds)] = row; });
+  await R('months/' + S.ym + '/sh').set(sh); touchMeta();
+  pg.classList.add('hide'); ['pFill', 'pAll', 'pClear'].forEach(id => $(id).disabled = false);
+  toast(best.miss.length ? 'จัดแล้ว · ยังว่าง ' + best.miss.length + ' ช่อง (ไม่มีคนที่ลงได้ตามกฎ)' : 'จัดครบทุกช่องแล้ว');
+}
+
+/* ---------------- STATS ---------------- */
+let STAT_YEAR = Number(S.ym.slice(0, 4)), YEAR_CACHE = {};
+function statRows(ymList) {
+  const cols = ['erm', 'era', 'ern', 'med', 'sx', 'ped', 'ward', 'opdp', 'opdm'];
+  const t = {}; let staff = { erm: 0, era: 0, ern: 0 };
+  ymList.forEach(ym => {
+    const sh = (S.months[ym] || YEAR_CACHE[ym] || {}).sh || {};
+    Object.entries(sh).forEach(([dd, row]) => Object.entries(row).forEach(([k, v]) => {
+      const sl = SLM[k]; if (!sl || !v) return;
+      if (v.startsWith('s:')) { if (staff[sl.g] != null) staff[sl.g]++; return; }
+      const id = v.slice(2), ds = ym + '-' + dd, x = t[id] = t[id] || { erm: 0, era: 0, ern: 0, med: 0, sx: 0, ped: 0, ward: 0, opdp: 0, opdm: 0, tot: 0, hr: 0 };
+      if (sl.g === 'ward') { x[k]++; x.ward++; } else x[sl.g]++;
+      x.tot++; x.hr += hrs(sl, ds);
+    }));
+  });
+  return { t, staff, cols };
+}
+function renderStats() {
+  const mode = lsGet('ir_tmode', 'm');
+  $('tMode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === mode));
+  $('tNavM').classList.toggle('hide', mode !== 'm'); $('tNavY').classList.toggle('hide', mode !== 'y');
+  $('tYLbl').textContent = 'ปี ' + (STAT_YEAR + 543);
+  const yms = mode === 'm' ? [S.ym] : Array.from({ length: 12 }, (_, i) => STAT_YEAR + '-' + pad(i + 1));
+  if (mode === 'y') yms.forEach(ym => { if (!S.months[ym] && !YEAR_CACHE[ym] && db) { YEAR_CACHE[ym] = {}; R('months/' + ym).once('value', s => { YEAR_CACHE[ym] = s.val() || {}; renderStats(); }); } });
+  const { t, staff } = statRows(yms);
+  const heads = [['erm', 'ER เช้า'], ['era', 'ER บ่าย'], ['ern', 'ER ดึก'], ['med', 'ใน MED'], ['sx', 'ใน Sx'], ['ped', 'ใน PED'], ['ward', 'เวรในรวม'], ['opdp', 'OPD บ่าย'], ['opdm', 'OPD เช้า'], ['tot', 'รวมเวร'], ['hr', 'ชั่วโมง']];
+  const ids = docList().filter(d => t[d.id] || d.active !== false).map(d => d.id).filter(id => t[id]);
+  Object.keys(t).forEach(id => { if (!ids.includes(id)) ids.push(id); });
+  const ext = {}; heads.forEach(([k]) => { const v = ids.map(id => t[id][k]); ext[k] = { hi: Math.max(...v), lo: Math.min(...v) }; });
+  let h = '<thead><tr><th>ชื่อ</th>' + heads.map(([, n]) => `<th>${n}</th>`).join('') + '</tr></thead><tbody>';
+  ids.forEach(id => { h += `<tr><td>${esc(docName(id))}</td>` + heads.map(([k]) => { const v = t[id][k], e = ext[k], c = ids.length > 1 && e.hi !== e.lo ? (v === e.hi ? 'hi' : v === e.lo ? 'lo' : '') : ''; return `<td class="${c}">${k === 'hr' ? Math.round(v) : v}</td>`; }).join('') + '</tr>'; });
+  const sum = (k) => ids.reduce((a, id) => a + t[id][k], 0);
+  h += `<tr class="sum"><td>รวม</td>` + heads.map(([k]) => `<td>${k === 'hr' ? Math.round(sum(k)) : sum(k)}</td>`).join('') + '</tr>';
+  if (staff.erm + staff.era + staff.ern) h += `<tr><td>Staff ER</td><td>${staff.erm}</td><td>${staff.era}</td><td>${staff.ern}</td>` + '<td></td>'.repeat(heads.length - 3) + '</tr>';
+  $('tTab').innerHTML = ids.length ? h + '</tbody>' : '<tr><td class="muted">ยังไม่มีเวรในช่วงนี้</td></tr>';
+}
+
+/* ---------------- router / boot ---------------- */
+function render() {
+  document.querySelectorAll('.mLbl').forEach(el => el.textContent = ymLabel(S.ym));
+  $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === S.page));
+  ['home', 'off', 'plan', 'stats'].forEach(p => $('p' + p[0].toUpperCase() + p.slice(1)).classList.toggle('hide', S.page !== p));
+  if (S.page === 'home') renderHome();
+  if (S.page === 'off') renderOff();
+  if (S.page === 'plan') { if (document.querySelector('.pop')) return; renderPlan(); }
+  if (S.page === 'stats') renderStats();
+}
+let monthSub = [];
+function subMonths() {
+  monthSub.forEach(r => r.off()); monthSub = [];
+  [addM(S.ym, -1), S.ym, addM(S.ym, 1)].forEach(ym => { const r = R('months/' + ym); r.on('value', s => { S.months[ym] = s.val() || {}; render(); }); monthSub.push(r); });
+}
+function go(page) { S.page = page; location.hash = page; render(); window.scrollTo(0, 0); }
+function shiftMonth(k) { S.ym = addM(S.ym, k); subMonths(); render(); }
+(function boot() {
+  fbInit();
+  const h = location.hash.replace('#', ''); if (['home', 'off', 'plan', 'stats'].includes(h)) S.page = h;
+  $('nav').querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.p));
+  $('hHome').onclick = () => go('home');
+  document.querySelectorAll('.mnav [data-m]').forEach(b => b.onclick = () => shiftMonth(Number(b.dataset.m)));
+  document.querySelectorAll('.mnav [data-y]').forEach(b => b.onclick = () => { STAT_YEAR += Number(b.dataset.y); renderStats(); });
+  $('hMe').onchange = (e) => { lsSet('ir_me', e.target.value); renderHome(); };
+  $('oMode').querySelectorAll('button').forEach(b => b.onclick = () => { lsSet('ir_omode', b.dataset.v); renderOff(); });
+  $('oWho').onchange = (e) => { lsSet('ir_me', e.target.value); renderOffDoc(); };
+  $('sWho').value = lsGet('ir_staff', ''); $('sWho').oninput = () => { lsSet('ir_staff', $('sWho').value.trim()); renderOffStaff(); };
+  $('tMode').querySelectorAll('button').forEach(b => b.onclick = () => { lsSet('ir_tmode', b.dataset.v); renderStats(); });
+  $('pBy').value = lsGet('ir_by', ''); $('pBy').onchange = () => lsSet('ir_by', $('pBy').value.trim());
+  $('pFill').onclick = () => runDraft('fill'); $('pAll').onclick = () => runDraft('all');
+  $('pUndo').onclick = () => { if (!UNDO || UNDO.ym !== S.ym) return; R('months/' + S.ym + '/sh').set(UNDO.sh); UNDO = null; touchMeta(); toast('ย้อนกลับแล้ว'); };
+  $('pClear').onclick = () => {
+    if (!confirm('ล้างเวรทั้งเดือน ' + ymLabel(S.ym) + '? (ช่องล็อก 🔒 และ Staff คงไว้)')) return;
+    UNDO = { ym: S.ym, sh: JSON.parse(JSON.stringify(M(S.ym).sh || {})) };
+    const lk = M(S.ym).lock || {}, sh = {};
+    Object.entries(M(S.ym).sh || {}).forEach(([dd, row]) => Object.entries(row).forEach(([k, v]) => { if ((lk[dd] && lk[dd][k]) || String(v).startsWith('s:')) (sh[dd] = sh[dd] || {})[k] = v; }));
+    R('months/' + S.ym + '/sh').set(sh); touchMeta();
+  };
+  $('hdAdd').onclick = () => { const d = $('hdDate').value, n = $('hdName').value.trim() || 'วันหยุด'; if (!d) { toast('เลือกวันที่'); return; } R('holidays/' + d).set(n); $('hdName').value = ''; };
+  $('dAddBtn').onclick = () => {
+    const names = $('dAdd').value.split('\n').map(x => x.trim()).filter(Boolean); if (!names.length) return;
+    const n0 = docList().length, up = {}; names.forEach((nm, i) => up[R('docs').push().key] = { name: nm, order: n0 + i, active: true });
+    R('docs').update(up); $('dAdd').value = '';
+  };
+  $('deAddBtn').onclick = () => { const n = $('deAdd').value.trim(); if (!n) return; R('depts').push({ name: n, order: deptList().length }); $('deAdd').value = ''; };
+  if (!db) { render(); return; }
+  R('docs').on('value', s => { S.docs = s.val() || {}; render(); });
+  R('depts').on('value', s => {
+    const v = s.val();
+    if (!v && !S.loaded) { S.loaded = true; const up = {}; DEF_DEPTS.forEach((d, i) => up[R('depts').push().key] = Object.assign({ order: i }, d)); R('depts').update(up); return; }
+    S.loaded = true; S.depts = v || {}; render();
+  });
+  R('holidays').on('value', s => { S.holidays = s.val() || {}; render(); });
+  R('staffNames').on('value', s => { S.staffNames = s.val() || {}; });
+  subMonths();
+  render();
+})();
+</script>
+</body>
+</html>
