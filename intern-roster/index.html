@@ -147,7 +147,23 @@ table.t tr.sum td{font-weight:700;background:var(--tint)}
 .toast.show{opacity:1}
 .prog{height:6px;background:var(--tint);border-radius:3px;overflow:hidden;width:180px}
 .prog i{display:block;height:100%;background:var(--teal);width:0}
-@media print{.top .nav,.noprint{display:none!important} .gwrap{max-height:none;overflow:visible;border:none} body{background:#fff} main{padding:0}}
+#printArea{display:none}
+@page{size:A4 portrait;margin:8mm}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea h1{font-family:Prompt,sans-serif;font-size:15pt;text-align:center;margin:0 0 3mm}
+  table.g.pr{width:100%;min-width:0;table-layout:fixed;font-size:9pt;border:0.3mm solid #94a3b8;border-collapse:collapse}
+  table.g.pr th,table.g.pr td{height:var(--prh,7.4mm);padding:0 1mm;border:0.2mm solid #cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:static}
+  table.g.pr thead th{height:5.5mm;font-size:8.5pt;color:#334155}
+  table.g.pr td.dt,table.g.pr th.dt{width:14mm;min-width:0}
+  table.g.pr td.c{min-width:0}
+  table.g.pr .dow{font-size:7.5pt}
+  table.g.pr tr.hol td.dt::after{display:block;content:attr(data-h);font-size:6pt;max-width:14mm;line-height:1}
+  table.g.pr tr.today td.dt{box-shadow:none}
+}
 </style>
 </head>
 <body>
@@ -166,7 +182,7 @@ table.t tr.sum td{font-weight:700;background:var(--tint)}
   <section id="pHome" class="hide">
     <div class="card">
       <h2><span class="mnav"><button data-m="-1">‹</button><b class="mLbl"></b><button data-m="1">›</button></span>
-        <span class="r"><select id="hMe"></select> <span id="hMeta"></span></span></h2>
+        <span class="r"><select id="hMe"></select> <span id="hMeta"></span> <button class="btn sm" onclick="printRoster()">พิมพ์</button></span></h2>
       <div class="gwrap"><table class="g" id="hGrid"></table></div>
       <div class="legend"><span><i style="background:#ffedd5"></i>เสาร์-อาทิตย์ / วันหยุด</span><span><i style="background:#ede9fe"></i>Staff ER</span><span><i style="background:#fff;box-shadow:inset 0 0 0 2px #0f172a"></i>ชื่อที่เลือก (คนอื่นจางลง)</span></div>
     </div>
@@ -206,7 +222,7 @@ table.t tr.sum td{font-weight:700;background:var(--tint)}
         <span class="prog hide" id="pProg"><i></i></span>
         <span class="muted" id="pStat"></span>
         <span class="sp" style="flex:1"></span>
-        <button class="btn sm" onclick="window.print()">พิมพ์</button>
+        <button class="btn sm" onclick="printRoster()">พิมพ์</button>
       </div>
       <div class="muted" style="font-size:13px;margin-top:6px">แตะช่องเพื่อเลือกคน · ช่องล็อก 🔒 และช่อง Staff จะไม่ถูกจัดอัตโนมัติทับ</div>
       <div class="viol" id="pViol" style="margin-top:8px"></div>
@@ -268,7 +284,7 @@ table.t tr.sum td{font-weight:700;background:var(--tint)}
                      /off/<docId>/<DD> = true
                      /meta = {by, at}
    ====================================================================== */
-const BUILD = '2026-12-26g';
+const BUILD = '2026-12-26h';
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -499,9 +515,9 @@ function gridHTML(ym, opts) {
   const bad = opts.viol || {};
   // แถวจาง: วันสุดท้ายของเดือนก่อน / วันแรกของเดือนถัดไป (กฎเวรใช้ต่อเนื่องข้ามเดือน)
   const pre = dstrN(dnum(days[0]) - 1), post = dstrN(dnum(days[days.length - 1]) + 1);
-  [pre, ...days, post].forEach(ds => {
+  (opts.print ? days : [pre, ...days, post]).forEach(ds => {
     const H = isH(ds), hol = S.holidays[ds], cx = ds === pre || ds === post;
-    const offs = cx ? [] : activeDocs().filter(d => isOff(d.id, ds)).map(d => d.name);
+    const offs = cx || opts.print ? [] : activeDocs().filter(d => isOff(d.id, ds)).map(d => d.name);
     const dl = cx ? Number(ddOf(ds)) + ' ' + TH_MS[Number(ds.slice(5, 7)) - 1] : Number(ddOf(ds));
     h += `<tr class="${H ? 'wk' : ''} ${hol ? 'hol' : ''} ${ds === today ? 'today' : ''} ${cx ? 'cx' : ''}"><td class="dt" ${hol ? `data-h="${esc(hol)}"` : ''} ${offs.length ? `title="off: ${esc(offs.join(', '))}"` : ''}>${dl}<span class="dow">${TH_D[dow(ds)]}</span>${offs.length ? `<span class="offm">off ${offs.length}</span>` : ''}</td>`;
     if (cx) { SL.forEach(sl => { const v = slotOn(sl, ds) ? (A[ds] || {})[sl.k] || '' : null;
@@ -764,6 +780,13 @@ function fitGrid(tb) {
   tb.style.setProperty('--rh', rh + 'px'); tb.style.setProperty('--fs', fs + 'px'); tb.style.setProperty('--dw', Math.round(fs * 4.6) + 'px');
 }
 window.addEventListener('resize', () => { clearTimeout(window._fitT); window._fitT = setTimeout(() => { fitGrid($('hGrid')); fitGrid($('pGrid')); }, 120); });
+// พิมพ์: หัวกระดาษชื่อเดือน + ตารางเวรอย่างเดียว · A4 แนวตั้ง 1 หน้า · สี
+function buildPrint() {
+  const n = daysOf(S.ym).length, prh = Math.min(8.6, (281 - 12 - 11) / n).toFixed(2);
+  $('printArea').innerHTML = `<h1>ตารางเวรแพทย์เพิ่มพูนทักษะ ประจำเดือน ${ymLabel(S.ym)}</h1><table class="g pr" style="--prh:${prh}mm">${gridHTML(S.ym, { print: true })}</table>`;
+}
+function printRoster() { buildPrint(); window.print(); }
+window.addEventListener('beforeprint', buildPrint);
 function render() {
   document.querySelectorAll('.mLbl').forEach(el => el.textContent = ymLabel(S.ym));
   $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === S.page));
@@ -824,5 +847,6 @@ function shiftMonth(k) { S.ym = addM(S.ym, k); subMonths(); render(); }
   render();
 })();
 </script>
+<div id="printArea"></div>
 </body>
 </html>
