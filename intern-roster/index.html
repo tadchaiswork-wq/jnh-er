@@ -153,7 +153,7 @@ table.t tr.sum td{font-weight:700;background:var(--tint)}
       <h2><span class="mnav"><button data-m="-1">‹</button><b class="mLbl"></b><button data-m="1">›</button></span>
         <span class="r"><select id="hMe"></select> <span id="hMeta"></span></span></h2>
       <div class="gwrap"><table class="g" id="hGrid"></table></div>
-      <div class="legend"><span><i style="background:#ffedd5"></i>เสาร์-อาทิตย์ / วันหยุด</span><span><i style="background:#ede9fe"></i>Staff ER</span><span><i style="background:#fef08a"></i>ชื่อที่เลือก</span></div>
+      <div class="legend"><span><i style="background:#ffedd5"></i>เสาร์-อาทิตย์ / วันหยุด</span><span><i style="background:#ede9fe"></i>Staff ER</span><span><i style="background:#fff;box-shadow:inset 0 0 0 2px #0f172a"></i>ชื่อที่เลือก (คนอื่นจางลง)</span></div>
     </div>
     <div class="card">
       <h2>Rotation เดือนนี้</h2>
@@ -253,7 +253,7 @@ table.t tr.sum td{font-weight:700;background:var(--tint)}
                      /off/<docId>/<DD> = true
                      /meta = {by, at}
    ====================================================================== */
-const BUILD = '2026-12-26c';
+const BUILD = '2026-12-26e';
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -281,16 +281,16 @@ const isH = (ds) => { const w = dow(ds); return w === 0 || w === 6 || !!S.holida
 /* ---------------- shifts ---------------- */
 // s/e = ชั่วโมงเริ่ม/จบ นับจาก 00:00 ของวันที่ของเวร · sH = เวลาเริ่มวันหยุด · H = มีเฉพาะเสาร์-อาทิตย์/วันหยุด
 const SL = [
+  { k: 'ern', g: 'ern', grp: 'ER', t: 'ดึก', s: 0, e: 8 },
   { k: 'erm1', g: 'erm', grp: 'ER', t: 'เช้า', H: 1, s: 8, e: 16 },
   { k: 'erm2', g: 'erm', grp: 'ER', t: 'เช้า', H: 1, s: 8, e: 16 },
   { k: 'era1', g: 'era', grp: 'ER', t: 'บ่าย', s: 16, e: 24 },
   { k: 'era2', g: 'era', grp: 'ER', t: 'บ่าย', s: 16, e: 24 },
-  { k: 'ern', g: 'ern', grp: 'ER', t: 'ดึก', s: 0, e: 8 },
   { k: 'med', g: 'ward', grp: 'เวรใน', t: 'MED', s: 16, sH: 8, e: 32 },
   { k: 'sx', g: 'ward', grp: 'เวรใน', t: 'Sx', s: 16, sH: 8, e: 32 },
   { k: 'ped', g: 'ward', grp: 'เวรใน', t: 'PED', s: 16, sH: 8, e: 32 },
-  { k: 'opdp', g: 'opdp', grp: 'OPD นอกเวลา', t: 'บ่าย', s: 16.5, e: 20 },
   { k: 'opdm', g: 'opdm', grp: 'OPD นอกเวลา', t: 'เช้า', H: 1, s: 11, e: 16 },
+  { k: 'opdp', g: 'opdp', grp: 'OPD นอกเวลา', t: 'บ่าย', s: 16.5, e: 20 },
 ];
 const SLM = Object.fromEntries(SL.map(s => [s.k, s]));
 const GNAME = { erm: 'ER เช้า', era: 'ER บ่าย', ern: 'ER ดึก', ward: 'เวรใน', opdp: 'OPD บ่าย', opdm: 'OPD เช้า' };
@@ -358,6 +358,7 @@ function check(docId, ds, k, A) {
       if (a < e && c < b) return 'ชนเวร ' + slotName(k2, od) + ' ' + fmtD(od);
       if (sl.g === 'ward' && s2.g === 'ward' && Math.abs(n - n0) <= 1) return 'เวรในติดกัน (' + fmtD(od) + ')';
       if (od === ds && ((sl.g === 'ern' && s2.g === 'era') || (sl.g === 'era' && s2.g === 'ern'))) return 'ดึกแล้วห้ามต่อบ่ายวันเดียวกัน';
+      if ((sl.g === 'ern' || s2.g === 'ern') && ((a >= e && a - e < 8) || (c >= b && c - b < 8))) return s2.g === 'ern' && a >= e ? 'ลงดึกแล้วต้องพัก 8 ชม. (ห้ามดึกต่อเช้า)' : 'ห้ามลงต่อกับเวรดึก (พักไม่ถึง 8 ชม.)';
       if (s2.g === 'ward' && a >= e && a - e < 8) return 'พักหลังเวรในไม่ถึง 8 ชม.';
       if (sl.g === 'ward' && c >= b && c - b < 8) return 'พักก่อนเวรในไม่ถึง 8 ชม.';
     }
@@ -535,7 +536,7 @@ function renderOffDoc() {
 function renderOffStaff() {
   const name = $('sWho').value.trim();
   $('sNames').innerHTML = Object.values(S.staffNames).map(n => `<option value="${esc(n)}">`).join('');
-  const A = buildA([S.ym]), ER = ['erm1', 'erm2', 'era1', 'era2', 'ern'];
+  const A = buildA([S.ym]), ER = ['ern', 'erm1', 'erm2', 'era1', 'era2'];
   $('sList').innerHTML = daysOf(S.ym).map(ds => {
     const chips = ER.filter(k => slotOn(SLM[k], ds)).map(k => {
       const v = (A[ds] || {})[k] || '', mine = name && v === 's:' + name, other = v.startsWith('s:') && !mine;
@@ -684,7 +685,7 @@ function renderStats() {
   const yms = mode === 'm' ? [S.ym] : Array.from({ length: 12 }, (_, i) => STAT_YEAR + '-' + pad(i + 1));
   if (mode === 'y') yms.forEach(ym => { if (!S.months[ym] && !YEAR_CACHE[ym] && db) { YEAR_CACHE[ym] = {}; R('months/' + ym).once('value', s => { YEAR_CACHE[ym] = s.val() || {}; renderStats(); }); } });
   const { t, staff } = statRows(yms);
-  const heads = [['erm', 'ER เช้า'], ['era', 'ER บ่าย'], ['ern', 'ER ดึก'], ['med', 'ใน MED'], ['sx', 'ใน Sx'], ['ped', 'ใน PED'], ['ward', 'เวรในรวม'], ['opdp', 'OPD บ่าย'], ['opdm', 'OPD เช้า'], ['tot', 'รวมเวร'], ['hr', 'ชั่วโมง']];
+  const heads = [['ern', 'ER ดึก'], ['erm', 'ER เช้า'], ['era', 'ER บ่าย'], ['med', 'ใน MED'], ['sx', 'ใน Sx'], ['ped', 'ใน PED'], ['ward', 'เวรในรวม'], ['opdm', 'OPD เช้า'], ['opdp', 'OPD บ่าย'], ['tot', 'รวมเวร'], ['hr', 'ชั่วโมง']];
   const ids = docList().filter(d => t[d.id] || d.active !== false).map(d => d.id).filter(id => t[id]);
   Object.keys(t).forEach(id => { if (!ids.includes(id)) ids.push(id); });
   const ext = {}; heads.forEach(([k]) => { const v = ids.map(id => t[id][k]); ext[k] = { hi: Math.max(...v), lo: Math.min(...v) }; });
@@ -692,7 +693,7 @@ function renderStats() {
   ids.forEach(id => { h += `<tr><td style="text-align:left">${dot(id)}${esc(docName(id))}</td>` + heads.map(([k]) => { const v = t[id][k], e = ext[k], c = ids.length > 1 && e.hi !== e.lo ? (v === e.hi ? 'hi' : v === e.lo ? 'lo' : '') : ''; return `<td class="${c}">${k === 'hr' ? Math.round(v) : v}</td>`; }).join('') + '</tr>'; });
   const sum = (k) => ids.reduce((a, id) => a + t[id][k], 0);
   h += `<tr class="sum"><td>รวม</td>` + heads.map(([k]) => `<td>${k === 'hr' ? Math.round(sum(k)) : sum(k)}</td>`).join('') + '</tr>';
-  if (staff.erm + staff.era + staff.ern) h += `<tr><td>Staff ER</td><td>${staff.erm}</td><td>${staff.era}</td><td>${staff.ern}</td>` + '<td></td>'.repeat(heads.length - 3) + '</tr>';
+  if (staff.erm + staff.era + staff.ern) h += `<tr><td>Staff ER</td><td>${staff.ern}</td><td>${staff.erm}</td><td>${staff.era}</td>` + '<td></td>'.repeat(heads.length - 3) + '</tr>';
   $('tTab').innerHTML = ids.length ? h + '</tbody>' : '<tr><td class="muted">ยังไม่มีเวรในช่วงนี้</td></tr>';
 }
 
